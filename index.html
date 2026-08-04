@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Segment — News Video Editor</title>
+<style>
+  :root{
+    --bg:            #0a0c10;
+    --bg-2:          #12151b;
+    --bg-3:          #1a1e26;
+    --stage:         #000000;
+    --panel:         rgba(255,255,255,0.045);
+    --panel-solid:   #14171e;
+    --panel-border:  rgba(255,255,255,0.09);
+    --line:          rgba(255,255,255,0.09);
+    --text:          #eceff3;
+    --text-dim:      #8b929c;
+    --text-faint:    #565c66;
+    --accent:        #e0303f;
+    --accent-soft:   rgba(224,48,63,0.16);
+    --accent-2:      #f0a83c;
+    --accent-2-soft: rgba(240,168,60,0.14);
+    --ok:            #3fb56b;
+    --ok-soft:       rgba(63,181,107,0.15);
+    --radius-lg:     18px;
+    --radius-md:     12px;
+    --radius-sm:     8px;
+    --shadow:        0 20px 60px -20px rgba(0,0,0,0.6);
+    --blur:          18px;
+    --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    --ease: cubic-bezier(.22,.9,.32,1);
+  }
+  html[data-theme="light"]{
+    --bg:            #eef0f3;
+    --bg-2:          #e4e7eb;
+    --bg-3:          #dadde2;
+    --stage:         #101215;
+    --panel:         rgba(255,255,255,0.55);
+    --panel-solid:   #ffffff;
+    --panel-border:  rgba(15,17,20,0.08);
+    --line:          rgba(15,17,20,0.09);
+    --text:          #14171c;
+    --text-dim:      #565d68;
+    --text-faint:    #9095a0;
+    --accent:        #d1202f;
+    --accent-soft:   rgba(209,32,47,0.10);
+    --accent-2:      #b06e14;
+    --accent-2-soft: rgba(176,110,20,0.12);
+    --ok:            #2e9c56;
+    --ok-soft:       rgba(46,156,86,0.12);
+    --shadow:        0 20px 50px -24px rgba(20,23,28,0.25);
+  }
+  *{ box-sizing: border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, var(--accent-soft), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, var(--accent-2-soft), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color .4s var(--ease), color .4s var(--ease);
+    min-height:100%;
+  }
+  @media (prefers-reduced-motion: reduce){ *, *::before, *::after{ animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; } }
+  button, input, textarea, select{ font-family: inherit; color: inherit; }
+  button{ cursor:pointer; }
+  input, textarea, select{ background: none; border:none; outline:none; }
+  ::selection{ background: var(--accent); color:#fff; }
+
+  .app{ max-width: 1560px; margin: 0 auto; padding: 20px 24px 56px; }
+
+  .topbar{ display:flex; align-items:center; justify-content:space-between; padding: 6px 4px 18px; animation: dropIn .5s var(--ease) both; }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .tally-dot{ width:11px; height:11px; border-radius:50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 0 14px 2px rgba(224,48,63,0.55); animation: pulse 2.4s ease-in-out infinite; flex-shrink:0; }
+  .brand-name{ font-weight: 800; font-size: 19px; letter-spacing: 0.02em; }
+  .brand-sub{ font-weight: 500; color: var(--text-faint); font-size: 12.5px; letter-spacing: 0.03em; margin-left: 8px; text-transform: uppercase; }
+  .topbar-actions{ display:flex; align-items:center; gap:10px; }
+  .icon-toggle{ width:40px; height:40px; border-radius: 50%; background: var(--panel); border:1px solid var(--panel-border); display:flex; align-items:center; justify-content:center; transition: transform .25s var(--ease), border-color .25s; }
+  .icon-toggle:hover{ border-color: var(--accent); transform: rotate(-14deg) scale(1.05); }
+  .icon-toggle svg{ width:18px; height:18px; }
+
+  .dashboard{ display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; animation: dropIn .5s .03s var(--ease) both; }
+  .stat-card{ padding: 14px 15px; display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .stat-icon{ width:26px; height:26px; border-radius:8px; display:flex; align-items:center; justify-content:center; background: var(--accent-soft); color: var(--accent); }
+  .stat-icon svg{ width:14px; height:14px; }
+  .stat-icon.amber{ background: var(--accent-2-soft); color: var(--accent-2); }
+  .stat-icon.ok{ background: var(--ok-soft); color: var(--ok); }
+  .stat-value{ font-family: var(--font-mono); font-size: 18px; font-weight:700; letter-spacing:0.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stat-label{ font-size: 10px; text-transform:uppercase; letter-spacing:0.07em; color: var(--text-faint); font-weight:700; }
+
+  .layout{ display:grid; grid-template-columns: minmax(0,1fr) 360px; gap: 20px; align-items:start; }
+  @media (max-width: 980px){ .layout{ grid-template-columns: 1fr; } }
+
+  .panel{ background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius-lg); backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur)); box-shadow: var(--shadow); }
+
+  .editor-col{ display:flex; flex-direction:column; gap:16px; min-width:0; }
+
+  .stage-row{ display:flex; gap:16px; align-items:stretch; animation: dropIn .55s .05s var(--ease) both; }
+  @media (max-width: 860px){ .stage-row{ flex-direction:column; } }
+  .stage-row .video-stage{ flex: 1 1 56%; min-width:0; margin:0; animation:none; }
+  .transcript-panel{ flex: 1 1 44%; min-width:0; display:flex; flex-direction:column; padding: 14px 14px 12px; max-height: none; }
+
+  .video-stage{ position:relative; aspect-ratio: 16/9; background: var(--stage); border-radius: var(--radius-lg); overflow:hidden; border: 1px solid var(--panel-border); box-shadow: var(--shadow); }
+  .video-stage video{ width:100%; height:100%; display:block; background:#000; }
+  .dropzone{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding: 24px; transition: background-color .2s; }
+  .dropzone.drag-active{ background: rgba(224,48,63,0.10); }
+  .dropzone-inner{ text-align:center; max-width: 360px; border: 1.5px dashed var(--panel-border); border-radius: var(--radius-md); padding: 32px 24px; transition: border-color .2s, transform .2s; }
+  .dropzone.drag-active .dropzone-inner{ border-color: var(--accent); transform: scale(1.02); }
+  .dropzone-inner svg{ width:30px; height:30px; color: var(--text-faint); margin-bottom:12px; }
+  .dropzone-inner p{ margin:0 0 6px; color: var(--text-dim); font-size:13.5px; line-height:1.5; }
+  .dropzone-hint{ font-size:11.5px !important; color: var(--text-faint) !important; }
+  .link-btn{ background:none; border:none; padding:0; color: var(--accent); font-weight:600; text-decoration: underline; text-underline-offset:2px; }
+
+  .transcript-header{ display:flex; flex-direction:column; gap:9px; margin-bottom:10px; flex-shrink:0; }
+  .transcript-header h3{ margin:0; font-size:14px; display:flex; align-items:center; gap:8px; }
+  .transcript-toolbar{ display:flex; align-items:center; gap:8px; }
+  .transcript-toolbar .search-input{ flex:1; }
+  .download-row{ display:flex; gap:6px; flex-wrap:wrap; }
+  .transcript-list{ flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:7px; padding-right:4px; margin-right:-4px; min-height:120px; }
+  .transcript-list::-webkit-scrollbar{ width:6px; }
+  .transcript-list::-webkit-scrollbar-thumb{ background: var(--panel-border); border-radius:4px; }
+  .transcript-line{ padding: 9px 10px; border-radius: var(--radius-sm); background: var(--bg-2); border:1px solid var(--line); transition: border-color .2s, background .2s; animation: cardIn .25s var(--ease) both; }
+  .transcript-line.active{ border-color: var(--accent-2); background: var(--accent-2-soft); }
+  .tline-time{ font-size:10.5px; color: var(--accent-2); cursor:pointer; display:inline-block; margin-bottom:4px; }
+  .tline-time:hover{ text-decoration: underline; }
+  .tline-text{ font-size:13px; line-height:1.5; outline:none; border-radius:4px; padding:2px 3px; margin: -2px -3px; }
+  .tline-text:focus{ background: var(--bg-3); box-shadow: 0 0 0 1px var(--accent-2); }
+
+  .meta-bar{ display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; animation: dropIn .5s .08s var(--ease) both; }
+  @media (max-width: 640px){ .meta-bar{ grid-template-columns: 1fr 1fr; } }
+  .meta-chip{ padding: 12px 14px; border-radius: var(--radius-md); display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .meta-label{ font-size: 10.5px; text-transform:uppercase; letter-spacing:0.08em; color: var(--text-faint); font-weight:700; }
+  .meta-value{ font-size: 13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mono{ font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  .analyze-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; animation: dropIn .5s .1s var(--ease) both; }
+  .btn{ padding: 11px 18px; border-radius: var(--radius-sm); border: 1px solid var(--panel-border); font-size: 13.5px; font-weight: 600; display:inline-flex; align-items:center; gap:8px; transition: transform .15s var(--ease), border-color .15s, background .15s, opacity .15s; background: var(--panel); white-space:nowrap; }
+  .btn svg{ width:14px; height:14px; flex-shrink:0; }
+  .btn:active{ transform: scale(0.97); }
+  .btn:disabled{ opacity:0.55; cursor:not-allowed; transform:none; }
+  .btn-primary{ background: var(--accent); border-color: var(--accent); color:#fff; }
+  .btn-primary:hover{ background:#c92634; }
+  .btn-ghost{ color: var(--text-dim); }
+  .btn-ghost:hover{ border-color: var(--text-faint); color:var(--text); }
+  .btn-sm{ padding: 6px 11px; font-size:12px; }
+  .btn-future{ color: var(--text-faint); position:relative; }
+  .btn-future::after{ content:"soon"; font-size: 9px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; background: var(--accent-2-soft); color: var(--accent-2); padding: 2px 6px; border-radius: 20px; margin-left:2px; }
+  .btn-analyze{ border-color: transparent; color:#fff; padding: 12px 20px; font-size:14px; }
+  .btn-analyze.red{ background: linear-gradient(135deg, var(--accent), #a81f2c); box-shadow: 0 8px 24px -8px rgba(224,48,63,0.6); }
+  .btn-analyze.amber{ background: linear-gradient(135deg, var(--accent-2), #b06e14); box-shadow: 0 8px 24px -8px rgba(240,168,60,0.55); }
+  .btn-analyze:hover:not(:disabled){ filter: brightness(1.08); }
+  .btn-active-format{ border-color: var(--accent-2); color: var(--accent-2); }
+  .analyze-hint{ font-size:11px; color: var(--text-faint); flex-basis:100%; }
+  .spinner{ width:13px; height:13px; border-radius:50%; border:2px solid rgba(255,255,255,0.35); border-top-color:#fff; animation: spin .7s linear infinite; flex-shrink:0; }
+
+  .ai-progress-panel{ padding: 18px; animation: dropIn .3s var(--ease) both; }
+  .ai-progress-panel h3, .ai-results-panel h3, .scenes-panel h3{ margin:0 0 12px; font-size:14.5px; display:flex; align-items:center; gap:8px; }
+  .ai-progress-bar{ height:6px; border-radius:99px; background: var(--bg-2); overflow:hidden; margin-bottom:8px; }
+  .ai-progress-fill{ height:100%; width:0%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width .35s var(--ease); }
+  .progress-detail{ font-size:11px; color: var(--text-faint); margin-bottom:12px; min-height:14px; }
+  .stage-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px; }
+  .stage-list li{ display:flex; align-items:center; gap:10px; font-size:13px; color: var(--text-faint); transition: color .2s; }
+  .stage-list li .dot{ width:16px; height:16px; border-radius:50%; border:2px solid var(--panel-border); flex-shrink:0; display:flex; align-items:center; justify-content:center; transition: border-color .2s, background .2s; }
+  .stage-list li.active{ color: var(--text); }
+  .stage-list li.active .dot{ border-color: var(--accent-2); box-shadow: 0 0 0 3px var(--accent-2-soft); }
+  .stage-list li.done{ color: var(--text-dim); }
+  .stage-list li.done .dot{ border-color: var(--ok); background: var(--ok); }
+  .stage-list li.done .dot::after{ content:""; width:5px; height:8px; border-right:2px solid #fff; border-bottom:2px solid #fff; transform: rotate(45deg) translate(-1px,-1px); }
+  .progress-pct{ margin-left:auto; font-family: var(--font-mono); font-size:12px; color: var(--text-dim); }
+
+  .ai-results-panel{ padding: 18px; animation: dropIn .3s var(--ease) both; }
+  .results-header{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+  .results-grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap:10px; }
+  .story-card{ background: var(--bg-2); border:1px solid var(--line); border-radius: var(--radius-md); padding: 13px 14px; display:flex; flex-direction:column; gap:8px; animation: cardIn .3s var(--ease) both; }
+  .story-top{ display:flex; align-items:center; justify-content:space-between; }
+  .story-badge{ font-size:10.5px; font-weight:700; padding: 3px 9px; border-radius:99px; border:1px solid; text-transform:uppercase; letter-spacing:0.04em; }
+  .story-confidence{ font-size:12px; color: var(--text-dim); }
+  .story-title{ font-size:13.5px; font-weight:700; line-height:1.35; }
+  .story-title-input{ width:100%; font-size:13.5px; font-weight:700; line-height:1.35; background: var(--bg-3); border:1px solid var(--line); border-radius:6px; padding:5px 7px; }
+  .story-title-input:focus{ border-color: var(--accent-2); }
+  .story-range{ font-size:11px; color: var(--text-faint); }
+  .confidence-bar{ height:4px; border-radius:99px; background: var(--bg-3); overflow:hidden; }
+  .confidence-fill{ height:100%; border-radius:99px; }
+  .story-actions{ display:flex; gap:8px; margin-top:2px; }
+  .simulated-tag{ font-size:10.5px; color: var(--text-faint); font-weight:600; }
+
+  .timeline-panel{ padding: 16px 18px 18px; animation: dropIn .5s .12s var(--ease) both; }
+  .timeline-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom: 10px; gap:10px; flex-wrap:wrap; }
+  .playhead-readout{ font-size: 15px; font-weight:600; color: var(--accent-2); background: var(--accent-2-soft); padding: 5px 10px; border-radius: var(--radius-sm); letter-spacing: 0.03em; }
+  .timeline-toolbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  .zoom-controls{ display:flex; align-items:center; gap:4px; background: var(--bg-2); border:1px solid var(--line); border-radius: 99px; padding:3px; }
+  .zoom-controls button{ width:26px; height:26px; border-radius:50%; background:none; border:none; display:flex; align-items:center; justify-content:center; color:var(--text-dim); }
+  .zoom-controls button:hover{ background: var(--panel-border); color:var(--text); }
+  .zoom-controls svg{ width:13px; height:13px; }
+  .zoom-label{ font-family: var(--font-mono); font-size:11.5px; color: var(--text-dim); min-width:38px; text-align:center; }
+  .timeline-legend{ display:flex; gap:14px; font-size:11px; color: var(--text-faint); flex-wrap:wrap; }
+  .timeline-legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .legend-swatch{ width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .timeline-scroll{ overflow-x:auto; overflow-y:hidden; border-radius: var(--radius-md); }
+  .timeline-scroll::-webkit-scrollbar{ height:7px; }
+  .timeline-scroll::-webkit-scrollbar-thumb{ background: var(--panel-border); border-radius:4px; }
+  .timeline-rail{ position:relative; height: 112px; min-width:100%; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius-md); cursor: pointer; }
+  .waveform-canvas{ position:absolute; inset:0; width:100%; height:100%; opacity:0.5; pointer-events:none; }
+  .timeline-ruler{ position:absolute; top:0; left:0; right:0; height:20px; pointer-events:none; border-bottom:1px solid var(--line); }
+  .tick{ position:absolute; top:0; bottom:0; border-left: 1px solid var(--line); }
+  .tick span{ position:absolute; top:3px; left:5px; font-family: var(--font-mono); font-size:9.5px; color: var(--text-faint); }
+  .timeline-segments{ position:absolute; left:0; right:0; top:24px; height:52px; }
+  .seg-block{ position:absolute; top:0; bottom:0; background: linear-gradient(180deg, rgba(224,48,63,0.4), rgba(224,48,63,0.2)); border: 1px solid rgba(224,48,63,0.6); border-radius: 6px; min-width: 4px; padding: 5px 8px; overflow:hidden; transition: background .15s; touch-action:none; cursor:grab; }
+  .seg-block:active{ cursor:grabbing; }
+  .seg-block:hover{ background: linear-gradient(180deg, rgba(224,48,63,0.55), rgba(224,48,63,0.3)); }
+  .seg-block.active{ outline: 2px solid var(--accent-2); }
+  .seg-block.dragging{ z-index:5; box-shadow: 0 6px 18px -6px rgba(0,0,0,0.6); }
+  .seg-block-label{ font-size:10.5px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,0.5); pointer-events:none; }
+  .seg-handle{ position:absolute; top:0; bottom:0; width:8px; cursor:ew-resize; display:flex; align-items:center; justify-content:center; }
+  .seg-handle::after{ content:""; width:2px; height:14px; border-radius:2px; background: rgba(255,255,255,0.7); }
+  .seg-handle.left{ left:0; } .seg-handle.right{ right:0; }
+  .timeline-detected{ position:absolute; left:0; right:0; top:80px; height:22px; }
+  .scene-block{ position:absolute; top:0; bottom:0; background: repeating-linear-gradient(45deg, rgba(240,168,60,0.28), rgba(240,168,60,0.28) 4px, rgba(240,168,60,0.14) 4px, rgba(240,168,60,0.14) 8px); border: 1px dashed rgba(240,168,60,0.75); border-radius: 4px; min-width:3px; cursor:pointer; }
+  .scene-block:hover{ filter: brightness(1.2); }
+  .timeline-playhead{ position:absolute; top:0; bottom:0; left:0; width:2px; background: var(--accent); box-shadow: 0 0 8px 1px rgba(224,48,63,0.7); pointer-events:none; }
+  .playhead-dot{ position:absolute; top:-4px; left:50%; transform:translateX(-50%); width:10px; height:10px; border-radius:50%; background: var(--accent); box-shadow: 0 0 6px 2px rgba(224,48,63,0.7); }
+
+  .scenes-panel{ padding: 16px 18px; animation: dropIn .5s .13s var(--ease) both; }
+  .scenes-header{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+  .scenes-status{ font-size:12px; color: var(--text-dim); display:flex; align-items:center; gap:8px; }
+  .scenes-status .mini-spinner{ width:11px; height:11px; border-radius:50%; border:2px solid var(--accent-2-soft); border-top-color: var(--accent-2); animation: spin .7s linear infinite; }
+  .scenes-strip{ display:flex; gap:10px; overflow-x:auto; padding-bottom:4px; }
+  .scenes-strip::-webkit-scrollbar{ height:6px; }
+  .scenes-strip::-webkit-scrollbar-thumb{ background: var(--panel-border); border-radius:4px; }
+  .scene-chip{ flex: 0 0 190px; background: var(--bg-2); border:1px solid var(--line); border-radius: var(--radius-md); padding: 11px 12px; display:flex; flex-direction:column; gap:7px; animation: cardIn .25s var(--ease) both; }
+  .scene-chip-top{ display:flex; align-items:center; justify-content:space-between; }
+  .scene-num{ font-family: var(--font-mono); font-size:11px; color: var(--accent-2); font-weight:700; }
+  .scene-conf{ font-family: var(--font-mono); font-size:11px; color: var(--text-dim); }
+  .scene-range{ font-family: var(--font-mono); font-size:12.5px; font-weight:600; }
+  .scene-chip .confidence-bar{ background: var(--bg-3); }
+  .scene-actions{ display:flex; gap:6px; }
+  .scene-actions button{ flex:1; padding:5px 6px; font-size:11px; }
+
+  .btn-icon{ width:32px; height:32px; border-radius: var(--radius-sm); display:flex; align-items:center; justify-content:center; border:1px solid transparent; background:none; color: var(--text-faint); transition: background .15s, color .15s; flex-shrink:0; }
+  .btn-icon:hover{ background: var(--panel); color: var(--text); }
+  .btn-icon.danger:hover{ color: var(--accent); }
+  .btn-icon svg{ width:15px; height:15px; }
+
+  .sidebar{ padding: 18px 16px; display:flex; flex-direction:column; max-height: calc(100vh - 40px); position: sticky; top: 20px; animation: dropIn .55s .1s var(--ease) both; }
+  @media (max-width: 980px){ .sidebar{ position:static; max-height:none; } }
+  .sidebar-header{ display:flex; flex-direction:column; gap:12px; margin-bottom:14px; }
+  .sidebar-title-row{ display:flex; align-items:center; justify-content:space-between; }
+  .sidebar-title-row h2{ margin:0; font-size:15px; display:flex; align-items:center; gap:8px; }
+  .count-badge{ font-family: var(--font-mono); font-size:11px; font-weight:700; background: var(--panel); border:1px solid var(--panel-border); padding: 2px 8px; border-radius: 20px; color: var(--text-dim); }
+  .search-input{ width:100%; padding: 10px 12px; background: var(--bg-2); border:1px solid var(--line); border-radius: var(--radius-sm); font-size:13px; }
+  .search-input::placeholder{ color: var(--text-faint); }
+  .search-input:focus{ border-color: var(--accent); }
+
+  .segment-list{ display:flex; flex-direction:column; gap:9px; overflow-y:auto; padding-right:4px; margin-right:-4px; flex:1; }
+  .segment-list::-webkit-scrollbar{ width:6px; }
+  .segment-list::-webkit-scrollbar-thumb{ background: var(--panel-border); border-radius:4px; }
+  .segment-card{ padding: 12px 12px 11px; border-radius: var(--radius-md); background: var(--bg-2); border: 1px solid var(--line); cursor:pointer; transition: border-color .15s, transform .15s var(--ease); animation: cardIn .3s var(--ease) both; }
+  .segment-card:hover{ border-color: var(--accent); transform: translateX(2px); }
+  .segment-card.active{ border-color: var(--accent); background: var(--accent-soft); }
+  .segment-card-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+  .segment-title{ font-size:13.5px; font-weight:700; line-height:1.35; }
+  .segment-time{ font-size:11.5px; color: var(--accent-2); margin-top:4px; letter-spacing:0.02em; }
+  .segment-notes{ font-size:12px; color: var(--text-dim); margin-top:6px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .segment-actions{ display:flex; gap:2px; flex-shrink:0; }
+  .action-strip{ display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
+  .action-chip{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.03em; color: var(--text-faint); background:none; border:1px solid var(--line); padding: 4px 8px; border-radius: 99px; transition: color .15s, border-color .15s; }
+  .action-chip:hover{ color: var(--accent); border-color: var(--accent); }
+
+  .empty-state{ text-align:center; padding: 40px 12px; color: var(--text-faint); }
+  .empty-state svg{ width:30px; height:30px; margin-bottom:10px; opacity:0.6; }
+  .empty-state p{ margin:0; font-size:13px; line-height:1.5; }
+  .empty-state-inline{ text-align:center; padding: 16px; color: var(--text-faint); font-size:12.5px; flex: 1 1 100%; }
+
+  .modal-overlay{ position:fixed; inset:0; background: rgba(4,5,7,0.62); backdrop-filter: blur(4px); display:flex; align-items:center; justify-content:center; padding:20px; z-index:100; animation: fadeIn .18s ease both; }
+  .modal{ width:100%; max-width: 440px; background: var(--panel-solid); border:1px solid var(--panel-border); border-radius: var(--radius-lg); padding: 24px 24px 20px; box-shadow: var(--shadow); animation: modalIn .22s var(--ease) both; max-height: 90vh; overflow-y:auto; }
+  .modal h3{ margin: 0 0 16px; font-size:17px; }
+  .modal label{ display:block; font-size:12px; font-weight:700; color: var(--text-dim); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:14px; }
+  .modal input, .modal textarea, .modal select{ display:block; width:100%; margin-top:6px; background: var(--bg-2); border:1px solid var(--line); border-radius: var(--radius-sm); padding:10px 11px; font-size:13.5px; font-weight:500; color:var(--text); text-transform:none; letter-spacing:normal; }
+  .modal input:focus, .modal textarea:focus, .modal select:focus{ border-color: var(--accent); }
+  .modal textarea{ resize:vertical; min-height:60px; }
+  .modal select{ cursor:pointer; }
+  .field-row{ display:flex; gap:12px; }
+  .field-row label{ flex:1; }
+  .field-error{ font-size:11.5px; color: var(--accent); font-weight:600; margin-top:6px; display:none; text-transform:none; letter-spacing:normal; }
+  .field-error.show{ display:block; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:6px; }
+  .modal-note{ font-size:11.5px; color: var(--text-faint); margin: -8px 0 16px; }
+  .checkbox-row{ display:flex !important; align-items:center; gap:8px; text-transform:none !important; font-weight:600 !important; color: var(--text) !important; font-size:13px !important; letter-spacing:normal !important; }
+  .checkbox-row input{ width:auto !important; margin:0 !important; accent-color: var(--accent); }
+  .settings-hint{ font-size:11.5px; color: var(--text-faint); margin: -10px 0 16px; line-height:1.5; }
+
+  .toast{ position:fixed; left:50%; bottom:26px; transform: translateX(-50%) translateY(20px); background: var(--panel-solid); border:1px solid var(--panel-border); padding: 12px 20px; border-radius: 999px; box-shadow: var(--shadow); font-size:13px; font-weight:600; opacity:0; pointer-events:none; transition: transform .3s var(--ease), opacity .3s var(--ease); z-index:200; display:flex; align-items:center; gap:8px; max-width: 90vw; text-align:center; }
+  .toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+  .toast::before{ content:""; width:7px; height:7px; border-radius:50%; background: var(--accent-2); flex-shrink:0; }
+
+  @keyframes dropIn{ from{ opacity:0; transform: translateY(10px);} to{ opacity:1; transform:none; } }
+  @keyframes cardIn{ from{ opacity:0; transform: translateY(6px);} to{ opacity:1; transform:none; } }
+  @keyframes fadeIn{ from{ opacity:0; } to{ opacity:1; } }
+  @keyframes modalIn{ from{ opacity:0; transform: translateY(10px) scale(0.98);} to{ opacity:1; transform:none; } }
+  @keyframes pulse{ 0%,100%{ opacity:1;} 50%{ opacity:0.45; } }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="tally-dot"></span>
+      <span class="brand-name">SEGMENT<span class="brand-sub">News Video Editor · Prototype</span></span>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-toggle" id="settingsToggle" aria-label="Open settings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 0 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 0 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 0 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 0 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
+      </button>
+      <button class="icon-toggle" id="themeToggle" aria-label="Toggle dark and light mode" title="Toggle theme">
+        <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="hidden"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="dashboard">
+    <div class="stat-card panel">
+      <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+      <div class="stat-value mono" id="statSegments">0</div>
+      <div class="stat-label">Total Segments</div>
+    </div>
+    <div class="stat-card panel">
+      <div class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+      <div class="stat-value mono" id="statDuration">—</div>
+      <div class="stat-label">Video Duration</div>
+    </div>
+    <div class="stat-card panel">
+      <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></div>
+      <div class="stat-value" id="statStatus" style="font-size:13.5px;">Idle</div>
+      <div class="stat-label">Processing Status</div>
+    </div>
+    <div class="stat-card panel">
+      <div class="stat-icon ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 10l-5 4.4L17.4 21 12 17.6 6.6 21 8 14.4 3 10l6.4-1.4z"/></svg></div>
+      <div class="stat-value mono" id="statConfidence">—</div>
+      <div class="stat-label">AI Confidence</div>
+    </div>
+    <div class="stat-card panel">
+      <div class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></div>
+      <div class="stat-value mono" id="statScenes">0</div>
+      <div class="stat-label">Detected Scenes</div>
+    </div>
+    <div class="stat-card panel">
+      <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></div>
+      <div class="stat-value" id="statModel" style="font-size:13px;">—</div>
+      <div class="stat-label">AI Model</div>
+    </div>
+    <div class="stat-card panel">
+      <div class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg></div>
+      <div class="stat-value mono" id="statProcessingTime">—</div>
+      <div class="stat-label">Processing Time</div>
+    </div>
+    <div class="stat-card panel">
+      <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg></div>
+      <div class="stat-value mono" id="statWordsDetected">—</div>
+      <div class="stat-label">Words Detected</div>
+    </div>
+    <div class="stat-card panel">
+      <div class="stat-icon ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h8l6 6v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M14 3v6h6"/></svg></div>
+      <div class="stat-value mono" id="statTranscriptLength">—</div>
+      <div class="stat-label">Transcript Length</div>
+    </div>
+    <div class="stat-card panel">
+      <div class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
+      <div class="stat-value mono" id="statAccuracy">—</div>
+      <div class="stat-label">Est. Accuracy</div>
+    </div>
+    <div class="stat-card panel">
+      <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 4 6 4 9s-1.5 6.4-4 9c-2.5-2.6-4-6-4-9s1.5-6.4 4-9Z"/></svg></div>
+      <div class="stat-value" id="statLanguage" style="font-size:13px;">—</div>
+      <div class="stat-label">Language</div>
+    </div>
+  </section>
+
+  <main class="layout">
+
+    <section class="editor-col">
+
+      <div class="stage-row">
+        <div class="video-stage" id="videoStage">
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" accept="video/*" hidden>
+            <div class="dropzone-inner">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <p>Drag &amp; drop a news clip here, or <button class="link-btn" id="browseBtn" type="button">browse your files</button></p>
+              <p class="dropzone-hint">Processed entirely in your browser — nothing is uploaded</p>
+            </div>
+          </div>
+          <video id="videoPlayer" controls hidden></video>
+        </div>
+
+        <div class="transcript-panel panel hidden" id="transcriptPanel">
+          <div class="transcript-header">
+            <h3>Transcript <span class="count-badge" id="transcriptCount">0</span></h3>
+            <div class="transcript-toolbar">
+              <input type="search" id="transcriptSearchInput" class="search-input" placeholder="Search transcript…">
+              <button class="btn-icon" id="copyTranscriptBtn" title="Copy transcript" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+              </button>
+            </div>
+            <div class="download-row">
+              <button class="btn btn-sm" data-format="txt" type="button">TXT</button>
+              <button class="btn btn-sm" data-format="srt" type="button">SRT</button>
+              <button class="btn btn-sm" data-format="json" type="button">JSON</button>
+              <button class="btn btn-sm" data-format="vtt" type="button">VTT</button>
+            </div>
+          </div>
+          <div class="transcript-list" id="transcriptList"></div>
+        </div>
+      </div>
+
+      <div class="meta-bar panel hidden" id="metaBar">
+        <div class="meta-chip"><span class="meta-label">File</span><span class="meta-value" id="metaName">—</span></div>
+        <div class="meta-chip"><span class="meta-label">Size</span><span class="meta-value mono" id="metaSize">—</span></div>
+        <div class="meta-chip"><span class="meta-label">Duration</span><span class="meta-value mono" id="metaDuration">—</span></div>
+        <div class="meta-chip"><span class="meta-label">Resolution</span><span class="meta-value mono" id="metaResolution">—</span></div>
+      </div>
+
+      <div class="analyze-row">
+        <button class="btn btn-analyze red" id="analyzeNewsBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.9L19 9.8l-4.9 1.9L12 17l-1.9-5.1L5 9.8l5.1-1.9L12 3Z"/><path d="M5 17l.9 2.4L8.3 20l-2.4.9L5 23l-.9-2.1L2 20l2.1-.6z"/></svg>
+          <span id="analyzeNewsLabel">Analyze News</span>
+        </button>
+        <button class="btn btn-analyze amber" id="transcribeBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4"/></svg>
+          <span id="transcribeLabel">Transcribe Audio</span>
+        </button>
+        <button class="btn btn-ghost btn-future" id="exportClipsBtn" type="button">Export Clips</button>
+        <span class="analyze-hint">Transcription runs Whisper locally via transformers.js (WebGPU, falling back to WebAssembly) — first use downloads a model and caches it in your browser. Nothing is uploaded anywhere.</span>
+      </div>
+
+      <div class="ai-progress-panel panel hidden" id="aiProgressPanel">
+        <h3>Analyzing broadcast <span class="simulated-tag">(simulated)</span></h3>
+        <div class="ai-progress-bar"><div class="ai-progress-fill" id="aiProgressFill"></div></div>
+        <ul class="stage-list" id="aiStageList">
+          <li><span class="dot"></span><span>Extracting video frames…</span></li>
+          <li><span class="dot"></span><span>Detecting scene changes…</span></li>
+          <li><span class="dot"></span><span>Identifying possible stories…</span></li>
+          <li><span class="dot"></span><span>Generating headlines…</span></li>
+          <li><span class="dot"></span><span>Preparing segments…</span></li>
+        </ul>
+        <div class="progress-detail mono" id="aiProgressPct" style="margin-top:10px;">0%</div>
+      </div>
+
+      <div class="ai-results-panel panel hidden" id="aiResultsPanel">
+        <div class="results-header">
+          <h3>Suggested stories <span class="simulated-tag">(simulated output)</span></h3>
+          <button class="btn btn-ghost btn-sm" id="addAllStoriesBtn" type="button">Add all as segments</button>
+        </div>
+        <div class="results-grid" id="aiResultsList"></div>
+      </div>
+
+      <div class="ai-progress-panel panel hidden" id="transcribeStatusPanel">
+        <h3>Transcribing audio <span class="simulated-tag">(real, on-device Whisper)</span></h3>
+        <div class="ai-progress-bar"><div class="ai-progress-fill" id="transcribeProgressFill"></div></div>
+        <div class="progress-detail mono" id="transcribeProgressDetail">Starting…</div>
+        <ul class="stage-list" id="transcribeStageList">
+          <li><span class="dot"></span><span>Loading AI model…</span></li>
+          <li><span class="dot"></span><span>Downloading model…</span></li>
+          <li><span class="dot"></span><span>Initializing transcription…</span></li>
+          <li><span class="dot"></span><span>Processing audio…</span></li>
+          <li><span class="dot"></span><span>Generating transcript…</span></li>
+          <li><span class="dot"></span><span>Detecting story boundaries…</span></li>
+          <li><span class="dot"></span><span>Complete.</span></li>
+        </ul>
+        <div class="field-error" id="transcribeErrorBox" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="ai-results-panel panel hidden" id="storySuggestionsPanel">
+        <div class="results-header">
+          <h3>Story suggestions <span class="simulated-tag">(from transcript analysis)</span></h3>
+        </div>
+        <div class="results-grid" id="storySuggestionsList"></div>
+      </div>
+
+      <div class="timeline-panel panel hidden" id="timelinePanel">
+        <div class="timeline-header">
+          <button class="btn btn-primary" id="addAtPlayheadBtn" type="button">+ Add segment at playhead</button>
+          <span class="playhead-readout mono" id="playheadReadout">00:00</span>
+        </div>
+        <div class="timeline-toolbar">
+          <div class="zoom-controls">
+            <button id="zoomOutBtn" type="button" title="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></svg></button>
+            <span class="zoom-label mono" id="zoomLabel">100%</span>
+            <button id="zoomInBtn" type="button" title="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg></button>
+            <button id="zoomResetBtn" type="button" title="Reset zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+          </div>
+          <div class="timeline-legend">
+            <span><span class="legend-swatch" style="background:rgba(224,48,63,0.6);"></span>Your segments</span>
+            <span><span class="legend-swatch" style="background:repeating-linear-gradient(45deg, rgba(240,168,60,0.6), rgba(240,168,60,0.6) 2px, rgba(240,168,60,0.3) 2px, rgba(240,168,60,0.3) 4px);"></span>Detected scenes</span>
+          </div>
+        </div>
+        <div class="timeline-scroll" id="timelineScroll">
+          <div class="timeline-rail" id="timelineRail">
+            <canvas class="waveform-canvas" id="waveformCanvas"></canvas>
+            <div class="timeline-ruler" id="timelineTicks"></div>
+            <div class="timeline-segments" id="timelineSegments"></div>
+            <div class="timeline-detected" id="timelineDetected"></div>
+            <div class="timeline-playhead" id="timelinePlayheadEl" style="left:0%;"><span class="playhead-dot"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scenes-panel panel hidden" id="scenesPanel">
+        <div class="scenes-header">
+          <h3>Detected scenes <span class="count-badge" id="scenesCount">0</span></h3>
+          <div class="scenes-status" id="scenesStatus"><span>Idle</span></div>
+          <button class="btn btn-ghost btn-sm" id="rescanBtn" type="button">Re-scan scenes</button>
+        </div>
+        <div class="scenes-strip" id="scenesStrip"></div>
+      </div>
+
+    </section>
+
+    <aside class="sidebar panel">
+      <div class="sidebar-header">
+        <div class="sidebar-title-row">
+          <h2>Segments <span class="count-badge" id="segmentCount">0</span></h2>
+          <button class="btn-icon" id="exportJsonBtn" title="Export segments as JSON" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M12 15l-4-4M12 15l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          </button>
+        </div>
+        <input type="search" id="searchInput" class="search-input" placeholder="Filter segments by title…">
+      </div>
+      <div class="segment-list" id="segmentList"></div>
+    </aside>
+
+  </main>
+</div>
+
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">Add segment</h3>
+    <div class="modal-note hidden" id="modalNote"></div>
+    <form id="segmentForm" novalidate>
+      <label>Title
+        <input type="text" id="fieldTitle" maxlength="120" placeholder="e.g. Mayor addresses budget shortfall" required>
+      </label>
+      <div class="field-row">
+        <label>Start time
+          <input type="text" id="fieldStart" class="mono" placeholder="00:00" required>
+        </label>
+        <label>End time
+          <input type="text" id="fieldEnd" class="mono" placeholder="00:00" required>
+        </label>
+      </div>
+      <div class="field-error" id="formError"></div>
+      <label>Notes
+        <textarea id="fieldNotes" maxlength="500" placeholder="Optional context, quotes, or edit notes…"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="modalCancelBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="modalSaveBtn">Save segment</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="settingsOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>Settings</h3>
+    <div class="settings-hint">Saved automatically in this browser (localStorage). Nothing is sent anywhere.</div>
+    <label>Whisper model
+      <select id="settingModel">
+        <option value="tiny">Whisper Tiny — fastest, ~40MB</option>
+        <option value="base">Whisper Base — balanced, ~75MB</option>
+        <option value="small">Whisper Small — most accurate, ~250MB</option>
+      </select>
+    </label>
+    <label>Processing quality
+      <select id="settingQuality">
+        <option value="fast">Fast (fewer beams)</option>
+        <option value="balanced">Balanced</option>
+        <option value="accurate">Accurate (slower)</option>
+      </select>
+    </label>
+    <label>Theme
+      <select id="settingTheme">
+        <option value="dark">Dark</option>
+        <option value="light">Light</option>
+      </select>
+    </label>
+    <label class="checkbox-row"><input type="checkbox" id="settingAutoScroll"> Auto-scroll transcript while playing</label>
+    <label class="checkbox-row" style="margin-top:-6px;"><input type="checkbox" id="settingAutoTitles"> Auto-generate story titles from keywords</label>
+    <label style="margin-top:14px;">Default export format
+      <select id="settingExportFormat">
+        <option value="txt">TXT</option>
+        <option value="srt">SRT</option>
+        <option value="json">JSON</option>
+        <option value="vtt">VTT</option>
+      </select>
+    </label>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-primary" id="settingsCloseBtn">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =====================================================================
+     STATE
+  ===================================================================== */
+  const state = {
+    videoKey: null,
+    videoMeta: null,
+    segments: [],
+    activeSegmentId: null,
+    searchTerm: "",
+
+    detectedScenes: [],
+    detectedSceneTotal: 0,
+    sceneDetectionStatus: "idle",
+
+    aiAnalysisStatus: "idle",
+    aiStories: [],
+
+    zoomLevels: [1, 1.5, 2, 2.5, 3, 4, 6],
+    zoomIndex: 0,
+
+    // transcription (v3)
+    transcriptBlocks: [],
+    transcriptSearchTerm: "",
+    transcriptionStatus: "idle",   // idle | running | done | error
+    transcriptionModel: null,
+    transcriptionDevice: null,
+    transcriptionMs: 0,
+    stories: [],
+    lastActiveTranscriptId: null,
+  };
+
+  const STORAGE_SEGMENTS_KEY = "segmenter.segments.v1";
+  const STORAGE_THEME_KEY   = "segmenter.theme.v1";
+  const STORAGE_SETTINGS_KEY = "segmenter.settings.v1";
+
+  const AI_STAGES = [
+    "Extracting video frames…", "Detecting scene changes…", "Identifying possible stories…",
+    "Generating headlines…", "Preparing segments…",
+  ];
+  const SAMPLE_STORIES = [
+    { title: "Government Announces New Policy", category: "Politics", confidence: 92 },
+    { title: "Market Update and Economic News", category: "Business", confidence: 87 },
+    { title: "Sports Highlights", category: "Sports", confidence: 90 },
+  ];
+  const CATEGORY_COLORS = { Politics: "#5b8dd9", Business: "#3fb56b", Sports: "#f0a83c", default: "#8b929c" };
+
+  const TRANSCRIBE_STAGE_KEYS = ["loading-model", "downloading", "init", "processing-audio", "generating", "stories", "complete"];
+  const MODEL_MAP = { tiny: "Xenova/whisper-tiny", base: "Xenova/whisper-base", small: "Xenova/whisper-small" };
+  const ACCURACY_ESTIMATE = { tiny: "~85% (est.)", base: "~90% (est.)", small: "~93% (est.)" };
+  const DEFAULT_SETTINGS = { model: "tiny", quality: "balanced", autoScroll: true, autoTitles: true, exportFormat: "txt" };
+
+  let settings = { ...DEFAULT_SETTINGS };
+  let currentFile = null;         // raw File object of the loaded video, needed for audio extraction
+  let sharedWorker = null;        // persistent transcription worker, reused across runs to avoid re-downloading models
+  let editingSegmentId = null;
+  let reviewingSceneId = null;
+
+  /* =====================================================================
+     DOM REFERENCES
+  ===================================================================== */
+  const el = {
+    dropzone: document.getElementById("dropzone"),
+    fileInput: document.getElementById("fileInput"),
+    browseBtn: document.getElementById("browseBtn"),
+    video: document.getElementById("videoPlayer"),
+
+    metaBar: document.getElementById("metaBar"),
+    metaName: document.getElementById("metaName"),
+    metaSize: document.getElementById("metaSize"),
+    metaDuration: document.getElementById("metaDuration"),
+    metaResolution: document.getElementById("metaResolution"),
+
+    statSegments: document.getElementById("statSegments"),
+    statDuration: document.getElementById("statDuration"),
+    statStatus: document.getElementById("statStatus"),
+    statConfidence: document.getElementById("statConfidence"),
+    statScenes: document.getElementById("statScenes"),
+    statModel: document.getElementById("statModel"),
+    statProcessingTime: document.getElementById("statProcessingTime"),
+    statWordsDetected: document.getElementById("statWordsDetected"),
+    statTranscriptLength: document.getElementById("statTranscriptLength"),
+    statAccuracy: document.getElementById("statAccuracy"),
+    statLanguage: document.getElementById("statLanguage"),
+
+    analyzeNewsBtn: document.getElementById("analyzeNewsBtn"),
+    analyzeNewsLabel: document.getElementById("analyzeNewsLabel"),
+    exportClipsBtn: document.getElementById("exportClipsBtn"),
+    aiProgressPanel: document.getElementById("aiProgressPanel"),
+    aiProgressFill: document.getElementById("aiProgressFill"),
+    aiProgressPct: document.getElementById("aiProgressPct"),
+    aiStageList: document.getElementById("aiStageList"),
+    aiResultsPanel: document.getElementById("aiResultsPanel"),
+    aiResultsList: document.getElementById("aiResultsList"),
+    addAllStoriesBtn: document.getElementById("addAllStoriesBtn"),
+
+    transcribeBtn: document.getElementById("transcribeBtn"),
+    transcribeLabel: document.getElementById("transcribeLabel"),
+    transcribeStatusPanel: document.getElementById("transcribeStatusPanel"),
+    transcribeProgressFill: document.getElementById("transcribeProgressFill"),
+    transcribeProgressDetail: document.getElementById("transcribeProgressDetail"),
+    transcribeStageList: document.getElementById("transcribeStageList"),
+    transcribeErrorBox: document.getElementById("transcribeErrorBox"),
+    transcriptPanel: document.getElementById("transcriptPanel"),
+    transcriptCount: document.getElementById("transcriptCount"),
+    transcriptSearchInput: document.getElementById("transcriptSearchInput"),
+    transcriptList: document.getElementById("transcriptList"),
+    copyTranscriptBtn: document.getElementById("copyTranscriptBtn"),
+    storySuggestionsPanel: document.getElementById("storySuggestionsPanel"),
+    storySuggestionsList: document.getElementById("storySuggestionsList"),
+
+    timelinePanel: document.getElementById("timelinePanel"),
+    timelineScroll: document.getElementById("timelineScroll"),
+    timelineRail: document.getElementById("timelineRail"),
+    waveformCanvas: document.getElementById("waveformCanvas"),
+    timelineTicks: document.getElementById("timelineTicks"),
+    timelineSegments: document.getElementById("timelineSegments"),
+    timelineDetected: document.getElementById("timelineDetected"),
+    timelinePlayheadEl: document.getElementById("timelinePlayheadEl"),
+    playheadReadout: document.getElementById("playheadReadout"),
+    addAtPlayheadBtn: document.getElementById("addAtPlayheadBtn"),
+    zoomOutBtn: document.getElementById("zoomOutBtn"),
+    zoomInBtn: document.getElementById("zoomInBtn"),
+    zoomResetBtn: document.getElementById("zoomResetBtn"),
+    zoomLabel: document.getElementById("zoomLabel"),
+
+    scenesPanel: document.getElementById("scenesPanel"),
+    scenesCount: document.getElementById("scenesCount"),
+    scenesStatus: document.getElementById("scenesStatus"),
+    scenesStrip: document.getElementById("scenesStrip"),
+    rescanBtn: document.getElementById("rescanBtn"),
+
+    segmentCount: document.getElementById("segmentCount"),
+    searchInput: document.getElementById("searchInput"),
+    segmentList: document.getElementById("segmentList"),
+    exportJsonBtn: document.getElementById("exportJsonBtn"),
+
+    modalOverlay: document.getElementById("modalOverlay"),
+    modalTitle: document.getElementById("modalTitle"),
+    modalNote: document.getElementById("modalNote"),
+    segmentForm: document.getElementById("segmentForm"),
+    fieldTitle: document.getElementById("fieldTitle"),
+    fieldStart: document.getElementById("fieldStart"),
+    fieldEnd: document.getElementById("fieldEnd"),
+    fieldNotes: document.getElementById("fieldNotes"),
+    formError: document.getElementById("formError"),
+    modalCancelBtn: document.getElementById("modalCancelBtn"),
+
+    settingsToggle: document.getElementById("settingsToggle"),
+    settingsOverlay: document.getElementById("settingsOverlay"),
+    settingsCloseBtn: document.getElementById("settingsCloseBtn"),
+    settingModel: document.getElementById("settingModel"),
+    settingQuality: document.getElementById("settingQuality"),
+    settingTheme: document.getElementById("settingTheme"),
+    settingAutoScroll: document.getElementById("settingAutoScroll"),
+    settingAutoTitles: document.getElementById("settingAutoTitles"),
+    settingExportFormat: document.getElementById("settingExportFormat"),
+
+    themeToggle: document.getElementById("themeToggle"),
+    themeIconSun: document.getElementById("themeIconSun"),
+    themeIconMoon: document.getElementById("themeIconMoon"),
+
+    toast: document.getElementById("toast"),
+  };
+
+  /* =====================================================================
+     UTILITIES
+  ===================================================================== */
+  function pad(n){ return String(n).padStart(2, "0"); }
+  function formatTime(totalSeconds){
+    totalSeconds = Math.max(0, Math.round(totalSeconds || 0));
+    const h = Math.floor(totalSeconds / 3600), m = Math.floor((totalSeconds % 3600) / 60), s = totalSeconds % 60;
+    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  }
+  function parseTime(str){
+    if (typeof str !== "string") return null;
+    const trimmed = str.trim();
+    if (!trimmed) return null;
+    if (/^\d+(\.\d+)?$/.test(trimmed)) return parseFloat(trimmed);
+    const parts = trimmed.split(":").map(p => p.trim());
+    if (parts.length < 2 || parts.length > 3 || parts.some(p => p === "" || isNaN(p))) return null;
+    let seconds = parts.length === 3 ? (+parts[0]) * 3600 + (+parts[1]) * 60 + (+parts[2]) : (+parts[0]) * 60 + (+parts[1]);
+    return isNaN(seconds) ? null : seconds;
+  }
+  function formatBytes(bytes){
+    if (!bytes && bytes !== 0) return "—";
+    const units = ["B", "KB", "MB", "GB"];
+    let i = 0, val = bytes;
+    while (val >= 1024 && i < units.length - 1){ val /= 1024; i++; }
+    return `${val.toFixed(val >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
+  }
+  function uid(){ return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8); }
+  function clamp(v, min, max){ return Math.min(max, Math.max(min, v)); }
+  function delay(ms){ return new Promise(res => setTimeout(res, ms)); }
+  function capitalize(s){ return s ? s[0].toUpperCase() + s.slice(1) : s; }
+  function escapeHtml(str){ const d = document.createElement("div"); d.textContent = str == null ? "" : String(str); return d.innerHTML; }
+  function seededRandom(seed){ let s = seed % 2147483647; if (s <= 0) s += 2147483646; return function(){ s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+  function hashString(str){ let h = 0; for (let i = 0; i < str.length; i++){ h = (h * 31 + str.charCodeAt(i)) | 0; } return Math.abs(h) || 1; }
+
+  let toastTimer = null;
+  function showToast(message){
+    el.toast.textContent = message;
+    el.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2600);
+  }
+
+  /* =====================================================================
+     PERSISTENCE — segments + settings. Detected scenes / AI results /
+     transcript are session-only and regenerate per video load.
+  ===================================================================== */
+  function readAllSegmentBuckets(){
+    try { const raw = localStorage.getItem(STORAGE_SEGMENTS_KEY); return raw ? JSON.parse(raw) : {}; }
+    catch (e) { console.warn("Could not read stored segments:", e); return {}; }
+  }
+  function persistSegments(){
+    if (!state.videoKey) return;
+    const all = readAllSegmentBuckets();
+    all[state.videoKey] = state.segments;
+    try { localStorage.setItem(STORAGE_SEGMENTS_KEY, JSON.stringify(all)); }
+    catch (e) { console.warn("Could not save segments:", e); showToast("Couldn't save — storage may be full."); }
+  }
+  function loadSegmentsForKey(key){ const all = readAllSegmentBuckets(); return Array.isArray(all[key]) ? all[key] : []; }
+  function makeVideoKey(meta){ return `${meta.name}::${meta.size}::${Math.round(meta.duration)}`; }
+
+  function loadSettings(){
+    try {
+      const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
+      if (raw) settings = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    } catch (e) { console.warn("Could not read settings:", e); }
+  }
+  function saveSettings(){
+    try { localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings)); }
+    catch (e) { console.warn("Could not save settings:", e); }
+  }
+  function applySettingsToForm(){
+    el.settingModel.value = settings.model;
+    el.settingQuality.value = settings.quality;
+    el.settingTheme.value = document.documentElement.getAttribute("data-theme") || "dark";
+    el.settingAutoScroll.checked = !!settings.autoScroll;
+    el.settingAutoTitles.checked = !!settings.autoTitles;
+    el.settingExportFormat.value = settings.exportFormat;
+  }
+
+  /* =====================================================================
+     THEME
+  ===================================================================== */
+  function applyTheme(theme){
+    document.documentElement.setAttribute("data-theme", theme);
+    el.themeIconSun.classList.toggle("hidden", theme === "dark");
+    el.themeIconMoon.classList.toggle("hidden", theme !== "dark");
+    try { localStorage.setItem(STORAGE_THEME_KEY, theme); } catch (e) {}
+  }
+  function initTheme(){
+    let saved = null;
+    try { saved = localStorage.getItem(STORAGE_THEME_KEY); } catch (e) {}
+    if (!saved) saved = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    applyTheme(saved);
+  }
+  el.themeToggle.addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme");
+    applyTheme(current === "dark" ? "light" : "dark");
+  });
+
+  /* =====================================================================
+     SETTINGS PANEL
+  ===================================================================== */
+  el.settingsToggle.addEventListener("click", () => { applySettingsToForm(); el.settingsOverlay.classList.remove("hidden"); });
+  el.settingsCloseBtn.addEventListener("click", () => el.settingsOverlay.classList.add("hidden"));
+  el.settingsOverlay.addEventListener("click", (e) => { if (e.target === el.settingsOverlay) el.settingsOverlay.classList.add("hidden"); });
+
+  el.settingModel.addEventListener("change", () => { settings.model = el.settingModel.value; saveSettings(); });
+  el.settingQuality.addEventListener("change", () => { settings.quality = el.settingQuality.value; saveSettings(); });
+  el.settingTheme.addEventListener("change", () => applyTheme(el.settingTheme.value));
+  el.settingAutoScroll.addEventListener("change", () => { settings.autoScroll = el.settingAutoScroll.checked; saveSettings(); });
+  el.settingAutoTitles.addEventListener("change", () => { settings.autoTitles = el.settingAutoTitles.checked; saveSettings(); });
+  el.settingExportFormat.addEventListener("change", () => { settings.exportFormat = el.settingExportFormat.value; saveSettings(); updateExportFormatHighlight(); });
+
+  function updateExportFormatHighlight(){
+    document.querySelectorAll("#transcriptPanel .download-row [data-format]").forEach(btn => {
+      btn.classList.toggle("btn-active-format", btn.dataset.format === settings.exportFormat);
+    });
+  }
+
+  /* =====================================================================
+     DASHBOARD
+  ===================================================================== */
+  function renderDashboard(){
+    el.statSegments.textContent = state.segments.length;
+    el.statDuration.textContent = state.videoMeta ? formatTime(state.videoMeta.duration) : "—";
+
+    let statusText = "Idle";
+    if (state.transcriptionStatus === "running") statusText = "Transcribing…";
+    else if (state.aiAnalysisStatus === "running") statusText = "Analyzing…";
+    else if (state.sceneDetectionStatus === "running") statusText = "Detecting scenes…";
+    else if (state.transcriptionStatus === "done") statusText = "Transcript ready";
+    else if (state.aiAnalysisStatus === "done") statusText = "Analysis complete";
+    else if (state.sceneDetectionStatus === "done") statusText = "Scan complete";
+    else if (state.transcriptionStatus === "error") statusText = "Transcription failed";
+    else if (state.sceneDetectionStatus === "error") statusText = "Scan failed";
+    el.statStatus.textContent = statusText;
+
+    let confidence = "—";
+    if (state.aiStories.length) confidence = Math.round(state.aiStories.reduce((s, x) => s + x.confidence, 0) / state.aiStories.length) + "%";
+    else if (state.detectedScenes.length) confidence = Math.round(state.detectedScenes.reduce((s, x) => s + x.confidence, 0) / state.detectedScenes.length) + "%";
+    el.statConfidence.textContent = confidence;
+    el.statScenes.textContent = state.detectedSceneTotal;
+
+    el.statModel.textContent = state.transcriptionModel ? `Whisper ${capitalize(state.transcriptionModel)}${state.transcriptionDevice ? " · " + state.transcriptionDevice : ""}` : "—";
+    el.statProcessingTime.textContent = state.transcriptionMs ? (Math.round(state.transcriptionMs / 1000) + "s") : "—";
+    const totalWords = state.transcriptBlocks.reduce((sum, b) => sum + (b.text.trim() ? b.text.trim().split(/\s+/).length : 0), 0);
+    el.statWordsDetected.textContent = state.transcriptBlocks.length ? totalWords : "—";
+    el.statTranscriptLength.textContent = state.transcriptBlocks.length ? (state.transcriptBlocks.length + " lines") : "—";
+    el.statAccuracy.textContent = state.transcriptionStatus === "done" ? (ACCURACY_ESTIMATE[state.transcriptionModel] || "—") : "—";
+    el.statLanguage.textContent = state.transcriptionStatus === "done" ? "Auto-detected (Whisper)" : "—";
+  }
+
+  /* =====================================================================
+     VIDEO LOADING
+  ===================================================================== */
+  function handleFile(file){
+    if (!file) return;
+    if (!file.type.startsWith("video/")){ showToast("That doesn't look like a video file."); return; }
+
+    currentFile = file;
+    const url = URL.createObjectURL(file);
+    el.video.src = url;
+    el.video.hidden = false;
+    el.dropzone.classList.add("hidden");
+
+    el.video.onloadedmetadata = () => {
+      const meta = { name: file.name, size: file.size, duration: el.video.duration, width: el.video.videoWidth, height: el.video.videoHeight };
+      state.videoMeta = meta;
+      state.videoKey = makeVideoKey(meta);
+      state.segments = loadSegmentsForKey(state.videoKey);
+      state.activeSegmentId = null;
+
+      state.detectedScenes = []; state.detectedSceneTotal = 0; state.sceneDetectionStatus = "idle";
+      state.aiAnalysisStatus = "idle"; state.aiStories = [];
+      state.transcriptBlocks = []; state.stories = []; state.transcriptionStatus = "idle";
+      state.transcriptionModel = null; state.transcriptionDevice = null; state.transcriptionMs = 0;
+      state.lastActiveTranscriptId = null;
+
+      el.aiProgressPanel.classList.add("hidden");
+      el.aiResultsPanel.classList.add("hidden");
+      el.transcribeStatusPanel.classList.add("hidden");
+      el.storySuggestionsPanel.classList.add("hidden");
+      el.transcriptPanel.classList.remove("hidden");
+      hideTranscribeError();
+
+      renderMeta();
+      renderTimelineTicks();
+      renderTimelineSegments();
+      renderTimelineDetected();
+      renderSegmentList();
+      renderScenesPanel();
+      renderTranscriptList();
+      renderDashboard();
+      drawWaveform();
+
+      el.metaBar.classList.remove("hidden");
+      el.timelinePanel.classList.remove("hidden");
+      el.scenesPanel.classList.remove("hidden");
+      showToast(`Loaded "${file.name}"`);
+
+      setTimeout(() => { runSceneDetection(); }, 400);
+    };
+  }
+
+  function renderMeta(){
+    const m = state.videoMeta;
+    if (!m) return;
+    el.metaName.textContent = m.name; el.metaName.title = m.name;
+    el.metaSize.textContent = formatBytes(m.size);
+    el.metaDuration.textContent = formatTime(m.duration);
+    el.metaResolution.textContent = (m.width && m.height) ? `${m.width}×${m.height}` : "Unknown";
+  }
+
+  ["dragenter", "dragover"].forEach(evt => el.dropzone.addEventListener(evt, (e) => { e.preventDefault(); el.dropzone.classList.add("drag-active"); }));
+  ["dragleave", "drop"].forEach(evt => el.dropzone.addEventListener(evt, (e) => { e.preventDefault(); el.dropzone.classList.remove("drag-active"); }));
+  el.dropzone.addEventListener("drop", (e) => handleFile(e.dataTransfer.files && e.dataTransfer.files[0]));
+  ["dragover", "drop"].forEach(evt => window.addEventListener(evt, (e) => e.preventDefault()));
+  el.browseBtn.addEventListener("click", () => el.fileInput.click());
+  el.fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+
+  /* =====================================================================
+     WAVEFORM PLACEHOLDER (decorative, deterministic per file)
+  ===================================================================== */
+  function drawWaveform(){
+    if (!state.videoMeta) return;
+    const canvas = el.waveformCanvas;
+    const rect = el.timelineRail.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, rect.width * dpr);
+    canvas.height = Math.max(1, rect.height * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    const rand = seededRandom(hashString(state.videoMeta.name + state.videoMeta.size));
+    const barCount = Math.round(rect.width / 4);
+    const midY = rect.height / 2;
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--text-faint").trim() || "#666";
+    let amp = 0.3;
+    for (let i = 0; i < barCount; i++){
+      amp = clamp(amp + (rand() - 0.5) * 0.35, 0.08, 1);
+      const h = amp * (rect.height * 0.42);
+      ctx.globalAlpha = 0.35 + amp * 0.35;
+      ctx.fillRect(i * 4, midY - h, 2, h * 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+  let resizeTimer = null;
+  const railResizeObserver = new ResizeObserver(() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(drawWaveform, 80); });
+  railResizeObserver.observe(el.timelineRail);
+
+  /* =====================================================================
+     TIMELINE — ruler, zoom, draggable segment blocks, detected track
+  ===================================================================== */
+  function pickTickInterval(duration){
+    const candidates = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+    const target = duration / 8;
+    let best = candidates[0];
+    for (const c of candidates) if (Math.abs(c - target) < Math.abs(best - target)) best = c;
+    return best;
+  }
+  function renderTimelineTicks(){
+    const duration = state.videoMeta ? state.videoMeta.duration : 0;
+    el.timelineTicks.innerHTML = "";
+    if (!duration) return;
+    const interval = pickTickInterval(duration);
+    for (let t = 0; t <= duration; t += interval){
+      const tick = document.createElement("div");
+      tick.className = "tick";
+      tick.style.left = (t / duration) * 100 + "%";
+      tick.innerHTML = `<span>${formatTime(t)}</span>`;
+      el.timelineTicks.appendChild(tick);
+    }
+  }
+  function setZoom(index){
+    state.zoomIndex = clamp(index, 0, state.zoomLevels.length - 1);
+    const level = state.zoomLevels[state.zoomIndex];
+    el.timelineRail.style.minWidth = (level * 100) + "%";
+    el.zoomLabel.textContent = Math.round(level * 100) + "%";
+  }
+  el.zoomInBtn.addEventListener("click", () => setZoom(state.zoomIndex + 1));
+  el.zoomOutBtn.addEventListener("click", () => setZoom(state.zoomIndex - 1));
+  el.zoomResetBtn.addEventListener("click", () => setZoom(0));
+
+  function renderTimelineSegments(){
+    const duration = state.videoMeta ? state.videoMeta.duration : 0;
+    el.timelineSegments.innerHTML = "";
+    if (!duration) return;
+    state.segments.forEach(seg => el.timelineSegments.appendChild(buildSegBlock(seg, duration)));
+  }
+  function buildSegBlock(seg, duration){
+    const left = clamp((seg.start / duration) * 100, 0, 100);
+    const width = Math.max(0.4, ((seg.end - seg.start) / duration) * 100);
+    const block = document.createElement("div");
+    block.className = "seg-block" + (seg.id === state.activeSegmentId ? " active" : "");
+    block.style.left = left + "%"; block.style.width = width + "%";
+    block.title = `${seg.title} (${formatTime(seg.start)}–${formatTime(seg.end)})`;
+    block.innerHTML = `<span class="seg-handle left" data-handle="left"></span><span class="seg-block-label">${escapeHtml(seg.title)}</span><span class="seg-handle right" data-handle="right"></span>`;
+    block.addEventListener("click", () => { if (!block.dataset.wasDragged) jumpToSegment(seg); });
+    attachDragHandlers(block, seg);
+    return block;
+  }
+  function attachDragHandlers(block, seg){
+    let mode = null, startX = 0, startLeftPct = 0, startWidthPct = 0, railWidth = 0, moved = false;
+    function pctFromPx(px){ return (px / railWidth) * 100; }
+    function onDown(e, handleMode){
+      mode = handleMode; moved = false; block.dataset.wasDragged = "";
+      startX = e.clientX; railWidth = el.timelineRail.getBoundingClientRect().width;
+      startLeftPct = parseFloat(block.style.left); startWidthPct = parseFloat(block.style.width);
+      block.classList.add("dragging"); block.setPointerCapture(e.pointerId); e.stopPropagation();
+    }
+    function onMove(e){
+      if (!mode) return;
+      const dxPct = pctFromPx(e.clientX - startX);
+      if (Math.abs(dxPct) > 0.15) moved = true;
+      const duration = state.videoMeta.duration;
+      const minWidthPct = Math.max(0.4, (1 / duration) * 100);
+      if (mode === "move"){
+        block.style.left = clamp(startLeftPct + dxPct, 0, 100 - startWidthPct) + "%";
+      } else if (mode === "resize-left"){
+        const newLeft = clamp(startLeftPct + dxPct, 0, startLeftPct + startWidthPct - minWidthPct);
+        block.style.left = newLeft + "%"; block.style.width = ((startLeftPct + startWidthPct) - newLeft) + "%";
+      } else if (mode === "resize-right"){
+        block.style.width = clamp(startWidthPct + dxPct, minWidthPct, 100 - startLeftPct) + "%";
+      }
+      const leftPct = parseFloat(block.style.left), widthPct = parseFloat(block.style.width);
+      block.title = `${formatTime((leftPct / 100) * duration)}–${formatTime(((leftPct + widthPct) / 100) * duration)}`;
+    }
+    function onUp(){
+      if (!mode) return;
+      block.classList.remove("dragging");
+      const duration = state.videoMeta.duration;
+      const leftPct = parseFloat(block.style.left), widthPct = parseFloat(block.style.width);
+      seg.start = clamp((leftPct / 100) * duration, 0, duration);
+      seg.end = clamp(((leftPct + widthPct) / 100) * duration, seg.start + 0.2, duration);
+      mode = null;
+      if (moved){ block.dataset.wasDragged = "1"; persistSegments(); renderSegmentList(); renderDashboard(); }
+    }
+    block.addEventListener("pointerdown", (e) => { const h = e.target.closest("[data-handle]"); onDown(e, h ? (h.dataset.handle === "left" ? "resize-left" : "resize-right") : "move"); });
+    block.addEventListener("pointermove", onMove);
+    block.addEventListener("pointerup", onUp);
+    block.addEventListener("pointercancel", onUp);
+  }
+  function renderTimelineDetected(){
+    const duration = state.videoMeta ? state.videoMeta.duration : 0;
+    el.timelineDetected.innerHTML = "";
+    if (!duration) return;
+    state.detectedScenes.forEach(scene => {
+      const block = document.createElement("div");
+      block.className = "scene-block";
+      block.style.left = clamp((scene.start / duration) * 100, 0, 100) + "%";
+      block.style.width = Math.max(0.3, ((scene.end - scene.start) / duration) * 100) + "%";
+      block.title = `Scene ${scene.sceneNumber} · ${formatTime(scene.start)}–${formatTime(scene.end)} · ${scene.confidence}% confidence`;
+      block.addEventListener("click", (e) => {
+        e.stopPropagation();
+        el.video.currentTime = scene.start;
+        const chip = el.scenesStrip.querySelector(`[data-scene-id="${scene.id}"]`);
+        if (chip) chip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      });
+      el.timelineDetected.appendChild(block);
+    });
+  }
+  function updatePlayheadUI(){
+    const duration = state.videoMeta ? state.videoMeta.duration : 0;
+    const t = el.video.currentTime || 0;
+    el.timelinePlayheadEl.style.left = (duration ? Math.min(100, (t / duration) * 100) : 0) + "%";
+    el.playheadReadout.textContent = formatTime(t);
+  }
+  el.video.addEventListener("timeupdate", updatePlayheadUI);
+  el.video.addEventListener("loadedmetadata", updatePlayheadUI);
+  el.video.addEventListener("timeupdate", updateActiveTranscriptLine);
+
+  el.timelineRail.addEventListener("click", (e) => {
+    if (!state.videoMeta) return;
+    if (e.target.closest(".seg-block") || e.target.closest(".scene-block")) return;
+    const rect = el.timelineRail.getBoundingClientRect();
+    el.video.currentTime = clamp((e.clientX - rect.left) / rect.width, 0, 1) * state.videoMeta.duration;
+  });
+  function jumpToSegment(seg){
+    el.video.currentTime = seg.start;
+    state.activeSegmentId = seg.id;
+    renderTimelineSegments(); renderSegmentList();
+  }
+
+  /* =====================================================================
+     AUTOMATIC SCENE DETECTION (real heuristic, browser-only)
+  ===================================================================== */
+  function seekVideoTo(videoEl, t){
+    return new Promise((resolve) => {
+      const onSeeked = () => { videoEl.removeEventListener("seeked", onSeeked); resolve(); };
+      videoEl.addEventListener("seeked", onSeeked, { once: true });
+      try { videoEl.currentTime = t; } catch (e) { resolve(); }
+      setTimeout(() => { videoEl.removeEventListener("seeked", onSeeked); resolve(); }, 1200);
+    });
+  }
+  async function runSceneDetection(){
+    if (!state.videoMeta || state.sceneDetectionStatus === "running") return;
+    const scenes = await AIConnector.detectScenes(el.video, state.videoMeta, (progress) => {
+      state.sceneDetectionProgress = progress; renderScenesStatus();
+    });
+    state.detectedScenes = scenes; state.detectedSceneTotal = scenes.length;
+    renderTimelineDetected(); renderScenesPanel(); renderDashboard();
+  }
+  el.rescanBtn.addEventListener("click", runSceneDetection);
+
+  function renderScenesStatus(){
+    let html = "<span>Idle</span>";
+    if (state.sceneDetectionStatus === "running") html = `<span class="mini-spinner"></span><span>Scanning… ${state.sceneDetectionProgress || 0}%</span>`;
+    else if (state.sceneDetectionStatus === "done") html = `<span>${state.detectedScenes.length ? "Scan complete" : "No major cuts detected"}</span>`;
+    else if (state.sceneDetectionStatus === "error") html = `<span>Scan unavailable for this file</span>`;
+    el.scenesStatus.innerHTML = html;
+  }
+  function renderScenesPanel(){
+    renderScenesStatus();
+    el.scenesCount.textContent = state.detectedScenes.length;
+    el.scenesStrip.innerHTML = "";
+    if (state.sceneDetectionStatus !== "done" && state.sceneDetectionStatus !== "error" && state.detectedScenes.length === 0){
+      el.scenesStrip.innerHTML = `<div class="empty-state-inline">Automatic scene detection runs shortly after a video loads.</div>`;
+      return;
+    }
+    if (state.detectedScenes.length === 0){
+      el.scenesStrip.innerHTML = `<div class="empty-state-inline">No scene suggestions right now — try Re-scan, or add segments manually.</div>`;
+      return;
+    }
+    state.detectedScenes.forEach(scene => {
+      const chip = document.createElement("div");
+      chip.className = "scene-chip"; chip.dataset.sceneId = scene.id;
+      chip.innerHTML = `
+        <div class="scene-chip-top"><span class="scene-num">SCENE ${scene.sceneNumber}</span><span class="scene-conf">${scene.confidence}%</span></div>
+        <div class="scene-range mono">${formatTime(scene.start)} – ${formatTime(scene.end)}</div>
+        <div class="confidence-bar"><div class="confidence-fill" style="width:${scene.confidence}%;background:var(--accent-2);"></div></div>
+        <div class="scene-actions">
+          <button class="btn btn-ghost" data-action="accept" type="button">Accept</button>
+          <button class="btn btn-ghost" data-action="edit" type="button">Edit</button>
+          <button class="btn btn-ghost" data-action="delete" type="button">Delete</button>
+        </div>`;
+      chip.querySelector('[data-action="accept"]').addEventListener("click", () => acceptDetectedScene(scene.id));
+      chip.querySelector('[data-action="edit"]').addEventListener("click", () => openModal("review-scene", scene));
+      chip.querySelector('[data-action="delete"]').addEventListener("click", () => deleteDetectedScene(scene.id));
+      el.scenesStrip.appendChild(chip);
+    });
+  }
+  function acceptDetectedScene(id){
+    const scene = state.detectedScenes.find(s => s.id === id);
+    if (!scene) return;
+    state.segments.push({ id: uid(), title: `Scene ${scene.sceneNumber}`, start: scene.start, end: scene.end, notes: `Auto-detected · ${scene.confidence}% confidence` });
+    state.detectedScenes = state.detectedScenes.filter(s => s.id !== id);
+    persistSegments();
+    renderTimelineSegments(); renderTimelineDetected(); renderScenesPanel(); renderSegmentList(); renderDashboard();
+    showToast("Scene accepted as segment.");
+  }
+  function deleteDetectedScene(id){
+    state.detectedScenes = state.detectedScenes.filter(s => s.id !== id);
+    renderTimelineDetected(); renderScenesPanel(); renderDashboard();
+    showToast("Scene suggestion dismissed.");
+  }
+
+  /* =====================================================================
+     SEGMENT ADD / EDIT MODAL
+  ===================================================================== */
+  function openModal(mode, data){
+    editingSegmentId = mode === "edit" ? data.id : null;
+    reviewingSceneId = mode === "review-scene" ? data.id : null;
+    el.formError.classList.remove("show");
+    el.modalNote.classList.add("hidden");
+    if (mode === "edit"){
+      el.modalTitle.textContent = "Edit segment";
+      el.fieldTitle.value = data.title; el.fieldStart.value = formatTime(data.start); el.fieldEnd.value = formatTime(data.end); el.fieldNotes.value = data.notes || "";
+    } else if (mode === "review-scene"){
+      el.modalTitle.textContent = "Review detected scene";
+      el.modalNote.textContent = "Adjust the details, then save to accept this as a segment.";
+      el.modalNote.classList.remove("hidden");
+      el.fieldTitle.value = `Scene ${data.sceneNumber}`; el.fieldStart.value = formatTime(data.start); el.fieldEnd.value = formatTime(data.end);
+      el.fieldNotes.value = `Auto-detected · ${data.confidence}% confidence`;
+    } else if (mode === "add-at-playhead"){
+      el.modalTitle.textContent = "Add segment";
+      const start = el.video.currentTime || 0;
+      const duration = state.videoMeta ? state.videoMeta.duration : start + 10;
+      el.fieldTitle.value = ""; el.fieldStart.value = formatTime(start); el.fieldEnd.value = formatTime(Math.min(duration, start + 10)); el.fieldNotes.value = "";
+    } else {
+      el.modalTitle.textContent = "Add segment";
+      el.fieldTitle.value = ""; el.fieldStart.value = ""; el.fieldEnd.value = ""; el.fieldNotes.value = "";
+    }
+    el.modalOverlay.classList.remove("hidden");
+    setTimeout(() => el.fieldTitle.focus(), 30);
+  }
+  function closeModal(){ el.modalOverlay.classList.add("hidden"); editingSegmentId = null; reviewingSceneId = null; }
+  el.addAtPlayheadBtn.addEventListener("click", () => { if (!state.videoMeta){ showToast("Load a video first."); return; } openModal("add-at-playhead"); });
+  el.modalCancelBtn.addEventListener("click", closeModal);
+  el.modalOverlay.addEventListener("click", (e) => { if (e.target === el.modalOverlay) closeModal(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!el.modalOverlay.classList.contains("hidden")) closeModal();
+    if (!el.settingsOverlay.classList.contains("hidden")) el.settingsOverlay.classList.add("hidden");
+  });
+
+  el.segmentForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const title = el.fieldTitle.value.trim();
+    const start = parseTime(el.fieldStart.value), end = parseTime(el.fieldEnd.value);
+    const notes = el.fieldNotes.value.trim();
+    const duration = state.videoMeta ? state.videoMeta.duration : Infinity;
+    if (!title){ showFormError("Give the segment a title."); return; }
+    if (start === null || end === null){ showFormError("Use timecodes like 1:23 or 0:01:23."); return; }
+    if (start < 0 || end > duration + 0.5){ showFormError(`Times must fall within the clip (0:00–${formatTime(duration)}).`); return; }
+    if (end <= start){ showFormError("End time must be after the start time."); return; }
+
+    if (editingSegmentId){
+      Object.assign(state.segments.find(s => s.id === editingSegmentId), { title, start, end, notes });
+      showToast("Segment updated.");
+    } else if (reviewingSceneId){
+      state.segments.push({ id: uid(), title, start, end, notes });
+      state.detectedScenes = state.detectedScenes.filter(s => s.id !== reviewingSceneId);
+      renderTimelineDetected(); renderScenesPanel();
+      showToast("Scene accepted as segment.");
+    } else {
+      state.segments.push({ id: uid(), title, start, end, notes });
+      showToast("Segment added.");
+    }
+    persistSegments(); renderTimelineSegments(); renderSegmentList(); renderDashboard(); closeModal();
+  });
+  function showFormError(msg){ el.formError.textContent = msg; el.formError.classList.add("show"); }
+
+  /* =====================================================================
+     SEGMENT MANAGEMENT
+  ===================================================================== */
+  function deleteSegment(id){
+    const seg = state.segments.find(s => s.id === id);
+    if (!seg || !confirm(`Delete "${seg.title}"?`)) return;
+    state.segments = state.segments.filter(s => s.id !== id);
+    if (state.activeSegmentId === id) state.activeSegmentId = null;
+    persistSegments(); renderTimelineSegments(); renderSegmentList(); renderDashboard();
+    showToast("Segment deleted.");
+  }
+  function renameSegment(id){
+    const seg = state.segments.find(s => s.id === id);
+    if (!seg) return;
+    const newTitle = prompt("Rename segment", seg.title);
+    if (newTitle === null) return;
+    const trimmed = newTitle.trim();
+    if (!trimmed){ showToast("Title cannot be empty."); return; }
+    seg.title = trimmed; persistSegments(); renderTimelineSegments(); renderSegmentList();
+    showToast("Segment renamed.");
+  }
+  function duplicateSegment(id){
+    const seg = state.segments.find(s => s.id === id);
+    if (!seg) return;
+    state.segments.push({ ...seg, id: uid(), title: seg.title + " (copy)" });
+    persistSegments(); renderTimelineSegments(); renderSegmentList(); renderDashboard();
+    showToast("Segment duplicated.");
+  }
+  function splitSegment(id){
+    const seg = state.segments.find(s => s.id === id);
+    if (!seg) return;
+    const t = el.video.currentTime;
+    if (t <= seg.start + 0.3 || t >= seg.end - 0.3){ showToast("Position the playhead inside the segment to split it."); return; }
+    const first = { id: uid(), title: seg.title + " (1)", start: seg.start, end: t, notes: seg.notes };
+    const second = { id: uid(), title: seg.title + " (2)", start: t, end: seg.end, notes: seg.notes };
+    state.segments = state.segments.filter(s => s.id !== id);
+    state.segments.push(first, second);
+    persistSegments(); renderTimelineSegments(); renderSegmentList(); renderDashboard();
+    showToast("Segment split at playhead.");
+  }
+  function mergeSegmentWithNext(id){
+    const sorted = [...state.segments].sort((a, b) => a.start - b.start);
+    const idx = sorted.findIndex(s => s.id === id);
+    if (idx === -1 || idx === sorted.length - 1){ showToast("No later segment to merge with."); return; }
+    const seg = sorted[idx], next = sorted[idx + 1];
+    const merged = { id: uid(), title: `${seg.title} + ${next.title}`, start: Math.min(seg.start, next.start), end: Math.max(seg.end, next.end), notes: [seg.notes, next.notes].filter(Boolean).join(" / ") };
+    state.segments = state.segments.filter(s => s.id !== seg.id && s.id !== next.id);
+    state.segments.push(merged);
+    persistSegments(); renderTimelineSegments(); renderSegmentList(); renderDashboard();
+    showToast("Segments merged.");
+  }
+  function exportSegmentsJSON(){
+    if (state.segments.length === 0){ showToast("No segments to export yet."); return; }
+    const payload = {
+      video: state.videoMeta ? { name: state.videoMeta.name, size: state.videoMeta.size, duration: state.videoMeta.duration, width: state.videoMeta.width, height: state.videoMeta.height } : null,
+      exportedAt: new Date().toISOString(),
+      segments: state.segments.map(({ id, title, start, end, notes }) => ({ id, title, start, end, notes })),
+    };
+    downloadBlob(JSON.stringify(payload, null, 2), "application/json", fileBaseName() + "-segments.json");
+    showToast("Segments exported as JSON.");
+  }
+  el.exportJsonBtn.addEventListener("click", exportSegmentsJSON);
+
+  function fileBaseName(){ return state.videoMeta ? state.videoMeta.name.replace(/\.[^/.]+$/, "") : "video"; }
+  function downloadBlob(content, mime, filename){
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* =====================================================================
+     SEGMENT LIST (sidebar)
+  ===================================================================== */
+  function renderSegmentList(){
+    const term = state.searchTerm.trim().toLowerCase();
+    const filtered = state.segments.filter(s => !term || s.title.toLowerCase().includes(term)).sort((a, b) => a.start - b.start);
+    el.segmentCount.textContent = state.segments.length;
+    el.segmentList.innerHTML = "";
+    if (state.segments.length === 0){
+      el.segmentList.innerHTML = emptyStateHTML("No segments yet", "Load a clip, scrub to a moment, then use “Add segment at playhead” — or accept a detected scene below.");
+      return;
+    }
+    if (filtered.length === 0){
+      el.segmentList.innerHTML = emptyStateHTML("No matches", `Nothing titled “${escapeHtml(state.searchTerm)}” — try a different search.`);
+      return;
+    }
+    filtered.forEach(seg => {
+      const card = document.createElement("div");
+      card.className = "segment-card" + (seg.id === state.activeSegmentId ? " active" : "");
+      card.innerHTML = `
+        <div class="segment-card-top">
+          <div>
+            <div class="segment-title">${escapeHtml(seg.title)}</div>
+            <div class="segment-time mono">${formatTime(seg.start)} – ${formatTime(seg.end)}</div>
+          </div>
+          <div class="segment-actions">
+            <button class="btn-icon" data-action="edit" title="Edit segment" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+            <button class="btn-icon danger" data-action="delete" title="Delete segment" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+          </div>
+        </div>
+        ${seg.notes ? `<div class="segment-notes">${escapeHtml(seg.notes)}</div>` : ""}
+        <div class="action-strip">
+          <button class="action-chip" data-action="rename" type="button">Rename</button>
+          <button class="action-chip" data-action="duplicate" type="button">Duplicate</button>
+          <button class="action-chip" data-action="split" type="button">Split</button>
+          <button class="action-chip" data-action="merge" type="button">Merge ▸</button>
+          <button class="action-chip" data-action="summarize" type="button">Summarize</button>
+        </div>`;
+      card.addEventListener("click", (e) => { if (!e.target.closest("[data-action]")) jumpToSegment(seg); });
+      card.querySelector('[data-action="edit"]').addEventListener("click", (e) => { e.stopPropagation(); openModal("edit", seg); });
+      card.querySelector('[data-action="delete"]').addEventListener("click", (e) => { e.stopPropagation(); deleteSegment(seg.id); });
+      card.querySelector('[data-action="rename"]').addEventListener("click", (e) => { e.stopPropagation(); renameSegment(seg.id); });
+      card.querySelector('[data-action="duplicate"]').addEventListener("click", (e) => { e.stopPropagation(); duplicateSegment(seg.id); });
+      card.querySelector('[data-action="split"]').addEventListener("click", (e) => { e.stopPropagation(); splitSegment(seg.id); });
+      card.querySelector('[data-action="merge"]').addEventListener("click", (e) => { e.stopPropagation(); mergeSegmentWithNext(seg.id); });
+      card.querySelector('[data-action="summarize"]').addEventListener("click", (e) => { e.stopPropagation(); AIConnector.generateSummary(seg); showToast("Available in a future update."); });
+      el.segmentList.appendChild(card);
+    });
+  }
+  function emptyStateHTML(title, body){
+    return `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M8 15h4"/></svg><p><strong>${escapeHtml(title)}</strong><br>${body}</p></div>`;
+  }
+  el.searchInput.addEventListener("input", (e) => { state.searchTerm = e.target.value; renderSegmentList(); });
+
+  /* =====================================================================
+     AUDIO EXTRACTION (main thread) — decode + resample to 16kHz mono
+  ===================================================================== */
+  async function extractAudioFloat32(file){
+    const arrayBuffer = await file.arrayBuffer();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioCtx();
+    let decoded;
+    try {
+      decoded = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+    } finally {
+      audioCtx.close().catch(() => {});
+    }
+    const targetRate = 16000;
+    const offlineCtx = new OfflineAudioContext(1, Math.ceil(decoded.duration * targetRate), targetRate);
+    const source = offlineCtx.createBufferSource();
+    source.buffer = decoded;
+    source.connect(offlineCtx.destination);
+    source.start(0);
+    const rendered = await offlineCtx.startRendering();
+    return { samples: rendered.getChannelData(0), duration: decoded.duration };
+  }
+
+  /* =====================================================================
+     TRANSCRIPTION WORKER (Transformers.js + Whisper, runs off-thread)
+     Kept as a Blob-sourced module worker so the whole app stays a
+     single index.html file with no separate JS assets.
+  ===================================================================== */
+  const TRANSCRIBE_WORKER_SRC =
+    "import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';\n" +
+    "env.allowLocalModels = false;\n" +
+    "let transcriberInstance = null;\n" +
+    "let currentModelId = null;\n" +
+    "let currentDevice = 'wasm';\n" +
+    "async function getTranscriber(modelId, preferWebGPU){\n" +
+    "  if (transcriberInstance && currentModelId === modelId) return transcriberInstance;\n" +
+    "  const progressCallback = (data) => { self.postMessage({ type: 'model-progress', data: data }); };\n" +
+    "  let instance = null;\n" +
+    "  if (preferWebGPU && self.navigator && self.navigator.gpu){\n" +
+    "    try {\n" +
+    "      instance = await pipeline('automatic-speech-recognition', modelId, { progress_callback: progressCallback, device: 'webgpu' });\n" +
+    "      currentDevice = 'webgpu';\n" +
+    "    } catch (e) { instance = null; }\n" +
+    "  }\n" +
+    "  if (!instance){\n" +
+    "    instance = await pipeline('automatic-speech-recognition', modelId, { progress_callback: progressCallback });\n" +
+    "    currentDevice = 'wasm';\n" +
+    "  }\n" +
+    "  transcriberInstance = instance;\n" +
+    "  currentModelId = modelId;\n" +
+    "  return instance;\n" +
+    "}\n" +
+    "self.onmessage = async (e) => {\n" +
+    "  const msg = e.data;\n" +
+    "  if (msg.type !== 'transcribe') return;\n" +
+    "  try {\n" +
+    "    self.postMessage({ type: 'status', stage: 'loading-model' });\n" +
+    "    const transcriber = await getTranscriber(msg.modelId, msg.preferWebGPU);\n" +
+    "    self.postMessage({ type: 'device', device: currentDevice });\n" +
+    "    self.postMessage({ type: 'status', stage: 'init' });\n" +
+    "    const samples = new Float32Array(msg.audioBuffer);\n" +
+    "    const sampleRate = 16000;\n" +
+    "    const chunkSeconds = 30;\n" +
+    "    const chunkSize = chunkSeconds * sampleRate;\n" +
+    "    const totalChunks = Math.max(1, Math.ceil(samples.length / chunkSize));\n" +
+    "    self.postMessage({ type: 'status', stage: 'generating' });\n" +
+    "    for (let i = 0; i < totalChunks; i++){\n" +
+    "      const start = i * chunkSize;\n" +
+    "      const end = Math.min(samples.length, start + chunkSize);\n" +
+    "      const slice = samples.subarray(start, end);\n" +
+    "      const startTime = start / sampleRate;\n" +
+    "      const result = await transcriber(slice, { return_timestamps: true, task: 'transcribe', num_beams: msg.numBeams || 1 });\n" +
+    "      const rawChunks = (result && result.chunks && result.chunks.length) ? result.chunks : [{ text: result ? result.text : '', timestamp: [0, (end - start) / sampleRate] }];\n" +
+    "      const mapped = rawChunks.filter(function(c){ return c.text && c.text.trim(); }).map(function(c){\n" +
+    "        const ts0 = (c.timestamp && c.timestamp[0] != null) ? c.timestamp[0] : 0;\n" +
+    "        const ts1 = (c.timestamp && c.timestamp[1] != null) ? c.timestamp[1] : (end - start) / sampleRate;\n" +
+    "        return { text: c.text.trim(), start: startTime + ts0, end: startTime + ts1 };\n" +
+    "      });\n" +
+    "      self.postMessage({ type: 'chunk-result', blocks: mapped, index: i, total: totalChunks });\n" +
+    "    }\n" +
+    "    self.postMessage({ type: 'done' });\n" +
+    "  } catch (err) {\n" +
+    "    self.postMessage({ type: 'error', message: (err && err.message) ? err.message : String(err) });\n" +
+    "  }\n" +
+    "};\n";
+
+  function createTranscribeWorker(){
+    const blob = new Blob([TRANSCRIBE_WORKER_SRC], { type: "application/javascript" });
+    return new Worker(URL.createObjectURL(blob), { type: "module" });
+  }
+
+  /* =====================================================================
+     AI CONNECTOR
+     One place for every method a future real backend would implement.
+     Each is isolated and commented so it can be swapped independently
+     of the UI code that calls it.
+  ===================================================================== */
+  const AIConnector = {
+    /**
+     * Mock end-to-end "Analyze News" pipeline (frame extraction → scene
+     * detection → story identification → headline generation → segment
+     * prep). Swap the body for a real API call; keep the signature
+     * (progress callback, resolved story array) so the UI never changes.
+     */
+    async analyzeVideo(videoMeta, onStage) {
+      for (let i = 0; i < AI_STAGES.length; i++){ onStage && onStage(i, AI_STAGES.length); await delay(550 + Math.random() * 450); }
+      onStage && onStage(AI_STAGES.length, AI_STAGES.length);
+      return SAMPLE_STORIES.map(s => ({ ...s, id: uid(), added: false }));
+    },
+
+    /**
+     * REAL (basic) heuristic: samples frames on a canvas and flags large
+     * luminance jumps as cuts. Swap for a proper ML shot-detector later.
+     */
+    async detectScenes(videoEl, videoMeta, onProgress) {
+      if (!videoMeta || !videoMeta.duration || videoMeta.duration < 2){ state.sceneDetectionStatus = "error"; return []; }
+      state.sceneDetectionStatus = "running"; state.sceneDetectionProgress = 0;
+      renderScenesStatus(); renderDashboard();
+      const wasTime = videoEl.currentTime, wasPlaying = !videoEl.paused;
+      videoEl.pause();
+      const duration = videoMeta.duration;
+      const sampleCount = clamp(Math.floor(duration / 2), 6, 30);
+      const step = duration / sampleCount;
+      const cw = 48, ch = 27;
+      const canvas = document.createElement("canvas"); canvas.width = cw; canvas.height = ch;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      let prevData = null; const boundaries = [0]; const diffs = [];
+      try {
+        for (let i = 0; i <= sampleCount; i++){
+          const t = Math.min(duration - 0.05, i * step);
+          await seekVideoTo(videoEl, t);
+          ctx.drawImage(videoEl, 0, 0, cw, ch);
+          const frame = ctx.getImageData(0, 0, cw, ch).data;
+          if (prevData){
+            let diffSum = 0;
+            for (let p = 0; p < frame.length; p += 4){
+              const lumA = prevData[p] * 0.299 + prevData[p + 1] * 0.587 + prevData[p + 2] * 0.114;
+              const lumB = frame[p] * 0.299 + frame[p + 1] * 0.587 + frame[p + 2] * 0.114;
+              diffSum += Math.abs(lumA - lumB);
+            }
+            const avgDiff = diffSum / (cw * ch) / 255;
+            diffs.push({ t, avgDiff });
+            const minGap = Math.max(1.5, duration * 0.03);
+            if (avgDiff > 0.14 && t - boundaries[boundaries.length - 1] > minGap) boundaries.push(t);
+          }
+          prevData = frame;
+          onProgress && onProgress(Math.round((i / sampleCount) * 100));
+        }
+      } catch (err){
+        console.warn("Scene detection failed:", err);
+        state.sceneDetectionStatus = "error"; videoEl.currentTime = wasTime;
+        return [];
+      }
+      boundaries.push(duration);
+      const scenes = [];
+      for (let i = 0; i < boundaries.length - 1; i++){
+        const start = boundaries[i], end = boundaries[i + 1];
+        if (end - start < 0.4) continue;
+        const near = diffs.find(d => Math.abs(d.t - start) < step + 0.1);
+        const confidence = near ? clamp(Math.round(40 + near.avgDiff * 500), 45, 98) : clamp(60 + Math.round(Math.random() * 15), 45, 90);
+        scenes.push({ id: uid(), sceneNumber: i + 1, start, end, confidence });
+      }
+      videoEl.currentTime = wasTime;
+      state.sceneDetectionStatus = "done";
+      if (wasPlaying) videoEl.play().catch(() => {});
+      return scenes;
+    },
+
+    /**
+     * REAL implementation: runs Whisper (via transformers.js) entirely
+     * in the browser inside a dedicated Worker — WebGPU when available,
+     * WebAssembly otherwise. This is the single point a future backend
+     * transcription API would replace; callers only depend on the
+     * options.onStage/onProgress/onChunk/onDevice callbacks and the
+     * resolved Promise, so no UI code needs to change.
+     */
+    async generateTranscript(audioSamples, options) {
+      const { modelId, numBeams, preferWebGPU, onStage, onProgress, onChunk, onDevice } = options;
+      if (!sharedWorker) sharedWorker = createTranscribeWorker();
+      return new Promise((resolve, reject) => {
+        sharedWorker.onmessage = (e) => {
+          const msg = e.data;
+          if (msg.type === "model-progress"){
+            const d = msg.data;
+            if (d && (d.status === "initiate" || d.status === "download")) onStage && onStage("downloading");
+            if (d && typeof d.progress === "number") onProgress && onProgress(Math.round(d.progress), d.file || d.name || "");
+          } else if (msg.type === "device"){
+            onDevice && onDevice(msg.device);
+          } else if (msg.type === "status"){
+            onStage && onStage(msg.stage);
+          } else if (msg.type === "chunk-result"){
+            onChunk && onChunk(msg.blocks);
+            onProgress && onProgress(Math.round(((msg.index + 1) / msg.total) * 100), `Chunk ${msg.index + 1} of ${msg.total}`);
+          } else if (msg.type === "error"){
+            reject(new Error(msg.message));
+          } else if (msg.type === "done"){
+            resolve();
+          }
+        };
+        sharedWorker.onerror = (e) => reject(new Error(e.message || "Worker error"));
+        const buffer = audioSamples.buffer;
+        sharedWorker.postMessage({ type: "transcribe", modelId, preferWebGPU, audioBuffer: buffer, numBeams }, [buffer]);
+      });
+    },
+
+    // TODO: summarize a segment's transcript/context via an LLM call.
+    async generateSummary(segment) { return Promise.resolve(null); },
+    // TODO: pull salient keywords/entities out of a story or segment.
+    async extractKeywords(subject) { return Promise.resolve([]); },
+    // TODO: send segment ranges to a server-side (or ffmpeg.wasm) clip exporter.
+    async exportClips(segments, videoMeta) { return Promise.resolve(null); },
+
+    // ---- Future newsroom-AI integration points (all placeholders) ----
+    // TODO: full-transcript summarization via an LLM call.
+    async summarizeTranscript(transcript) { return Promise.resolve(null); },
+    // TODO: generate alternative headline options from the transcript.
+    async generateHeadlines(transcript) { return Promise.resolve([]); },
+    // TODO: named-entity recognition — people mentioned in the transcript.
+    async detectPeople(transcript) { return Promise.resolve([]); },
+    // TODO: named-entity recognition — organizations mentioned.
+    async detectOrganizations(transcript) { return Promise.resolve([]); },
+    // TODO: named-entity recognition — locations mentioned.
+    async detectLocations(transcript) { return Promise.resolve([]); },
+    // TODO: sentiment/tone analysis per story or across the transcript.
+    async detectSentiment(transcript) { return Promise.resolve(null); },
+    // TODO: machine translation of the transcript into another language.
+    async translateTranscript(transcript, targetLang) { return Promise.resolve(null); },
+    // TODO: identify the most quotable/newsworthy moments for a highlight reel.
+    async generateHighlights(transcript) { return Promise.resolve([]); },
+  };
+
+  /* =====================================================================
+     AI SIMULATION LAYER — wires AIConnector.analyzeVideo() to the UI
+  ===================================================================== */
+  function renderAIProgress(pct, activeStageIdx){
+    el.aiProgressFill.style.width = pct + "%";
+    el.aiProgressPct.textContent = pct + "%";
+    Array.from(el.aiStageList.children).forEach((li, i) => {
+      li.classList.toggle("active", i === activeStageIdx);
+      li.classList.toggle("done", i < activeStageIdx || pct === 100);
+    });
+  }
+  async function runAnalyzeNews(){
+    if (!state.videoMeta){ showToast("Load a video first."); return; }
+    if (state.aiAnalysisStatus === "running") return;
+    state.aiAnalysisStatus = "running"; state.aiStories = [];
+    el.analyzeNewsBtn.disabled = true;
+    el.analyzeNewsLabel.innerHTML = `<span class="spinner"></span> Analyzing…`;
+    el.aiProgressPanel.classList.remove("hidden"); el.aiResultsPanel.classList.add("hidden");
+    renderAIProgress(0, -1); renderDashboard();
+    const stories = await AIConnector.analyzeVideo(state.videoMeta, (stageIdx, total) => renderAIProgress(Math.round((stageIdx / total) * 100), stageIdx));
+    state.aiStories = stories; state.aiAnalysisStatus = "done";
+    el.analyzeNewsBtn.disabled = false; el.analyzeNewsLabel.textContent = "Re-analyze News";
+    renderAIResults(); renderDashboard();
+    showToast("AI analysis complete (simulated).");
+  }
+  el.analyzeNewsBtn.addEventListener("click", runAnalyzeNews);
+
+  function renderAIResults(){
+    el.aiResultsPanel.classList.remove("hidden");
+    el.aiResultsList.innerHTML = "";
+    state.aiStories.forEach(story => {
+      const catColor = CATEGORY_COLORS[story.category] || CATEGORY_COLORS.default;
+      const card = document.createElement("div");
+      card.className = "story-card";
+      card.innerHTML = `
+        <div class="story-top"><span class="story-badge" style="color:${catColor};background:${catColor}22;border-color:${catColor}55;">${escapeHtml(story.category)}</span><span class="story-confidence mono">${story.confidence}%</span></div>
+        <div class="story-title">${escapeHtml(story.title)}</div>
+        <div class="confidence-bar"><div class="confidence-fill" style="width:${story.confidence}%;background:${catColor};"></div></div>
+        <div class="story-actions"><button class="btn btn-ghost btn-sm" data-action="add" type="button">${story.added ? "Added ✓" : "Add as segment"}</button><button class="btn btn-ghost btn-sm" data-action="keywords" type="button">Keywords</button></div>`;
+      const addBtn = card.querySelector('[data-action="add"]');
+      addBtn.addEventListener("click", () => { if (story.added) return; addStoryAsSegment(story); story.added = true; addBtn.textContent = "Added ✓"; });
+      card.querySelector('[data-action="keywords"]').addEventListener("click", () => { AIConnector.extractKeywords(story); showToast("Available in a future update."); });
+      el.aiResultsList.appendChild(card);
+    });
+  }
+  function addStoryAsSegment(story){
+    const duration = state.videoMeta.duration, n = state.aiStories.length;
+    const idx = state.aiStories.findIndex(s => s.id === story.id);
+    const slice = duration / n, start = idx * slice, end = Math.min(duration, (idx + 1) * slice);
+    state.segments.push({ id: uid(), title: story.title, start, end, notes: `Category: ${story.category} · AI confidence ${story.confidence}% (simulated)` });
+    persistSegments(); renderTimelineSegments(); renderSegmentList(); renderDashboard();
+    showToast("Story added as segment.");
+  }
+  el.addAllStoriesBtn.addEventListener("click", () => {
+    if (!state.aiStories.length) return;
+    state.aiStories.forEach(s => { if (!s.added){ addStoryAsSegment(s); s.added = true; } });
+    renderAIResults();
+  });
+  el.exportClipsBtn.addEventListener("click", () => { AIConnector.exportClips(state.segments, state.videoMeta); showToast("Available in a future update."); });
+
+  /* =====================================================================
+     TRANSCRIPTION — UI orchestration around AIConnector.generateTranscript()
+  ===================================================================== */
+  function setTranscribeStage(stageKey){
+    const idx = TRANSCRIBE_STAGE_KEYS.indexOf(stageKey);
+    Array.from(el.transcribeStageList.children).forEach((li, i) => {
+      li.classList.toggle("active", i === idx);
+      li.classList.toggle("done", i < idx);
+    });
+    renderDashboard();
+  }
+  function setTranscribeProgress(pct, detail){
+    el.transcribeProgressFill.style.width = clamp(pct, 0, 100) + "%";
+    if (detail) el.transcribeProgressDetail.textContent = detail + " — " + Math.round(pct) + "%";
+  }
+  function showTranscribeError(message){
+    el.transcribeErrorBox.textContent = message;
+    el.transcribeErrorBox.classList.add("show");
+  }
+  function hideTranscribeError(){
+    el.transcribeErrorBox.textContent = "";
+    el.transcribeErrorBox.classList.remove("show");
+  }
+
+  async function runTranscription(){
+    if (!state.videoMeta || !currentFile){ showToast("Load a video first."); return; }
+    if (state.transcriptionStatus === "running") return;
+
+    state.transcriptionStatus = "running";
+    state.transcriptBlocks = []; state.stories = [];
+    el.transcribeBtn.disabled = true;
+    el.transcribeLabel.innerHTML = `<span class="spinner"></span> Transcribing…`;
+    el.transcribeStatusPanel.classList.remove("hidden");
+    el.storySuggestionsPanel.classList.add("hidden");
+    hideTranscribeError();
+    setTranscribeStage("processing-audio");
+    renderTranscriptList();
+    renderDashboard();
+
+    const t0 = performance.now();
+    try {
+      const { samples, duration } = await extractAudioFloat32(currentFile);
+      if (duration > 20 * 60) showToast("Long video — transcription may take a while.");
+
+      setTranscribeStage("loading-model");
+      const modelId = MODEL_MAP[settings.model] || MODEL_MAP.tiny;
+      const numBeamsMap = { fast: 1, balanced: 2, accurate: 5 };
+
+      await AIConnector.generateTranscript(samples, {
+        modelId,
+        numBeams: numBeamsMap[settings.quality] || 2,
+        preferWebGPU: !!(navigator.gpu),
+        onStage: (stage) => setTranscribeStage(stage),
+        onProgress: (pct, detail) => setTranscribeProgress(pct, detail),
+        onDevice: (device) => { state.transcriptionDevice = device; },
+        onChunk: (blocks) => {
+          blocks.forEach(b => state.transcriptBlocks.push({ id: uid(), start: b.start, end: b.end, text: b.text }));
+          state.transcriptBlocks.sort((a, b) => a.start - b.start);
+          renderTranscriptList();
+          renderDashboard();
+        },
+      });
+
+      setTranscribeStage("stories");
+      state.stories = detectStoryBoundaries(state.transcriptBlocks, settings.autoTitles);
+      renderStorySuggestions();
+
+      state.transcriptionStatus = "done";
+      state.transcriptionModel = settings.model;
+      state.transcriptionMs = performance.now() - t0;
+      setTranscribeStage("complete");
+      showToast("Transcription complete.");
+    } catch (err) {
+      console.warn("Transcription failed:", err);
+      state.transcriptionStatus = "error";
+      if (sharedWorker){ sharedWorker.terminate(); sharedWorker = null; }
+      showTranscribeError(
+        "Couldn't run browser-based transcription here (" + (err && err.message ? err.message : String(err)) + "). " +
+        "This can happen if WebGPU/WebAssembly or the model download is unavailable in this browser/network. " +
+        "The rest of the app — segments, scene detection, and search — still works normally."
+      );
+    } finally {
+      el.transcribeBtn.disabled = false;
+      el.transcribeLabel.textContent = "Transcribe Audio";
+      renderDashboard();
+    }
+  }
+  el.transcribeBtn.addEventListener("click", runTranscription);
+
+  /* =====================================================================
+     TRANSCRIPT EDITOR — render, edit, merge, split, delete, search
+  ===================================================================== */
+  function renderTranscriptList(){
+    const term = state.transcriptSearchTerm.trim().toLowerCase();
+    const blocks = [...state.transcriptBlocks].sort((a, b) => a.start - b.start);
+    const filtered = blocks.filter(b => !term || b.text.toLowerCase().includes(term));
+    el.transcriptCount.textContent = state.transcriptBlocks.length;
+    el.transcriptList.innerHTML = "";
+
+    if (blocks.length === 0){
+      el.transcriptList.innerHTML = `<div class="empty-state-inline">${state.transcriptionStatus === "running" ? "Transcribing… lines will appear here as they're ready." : "Click “Transcribe Audio” to generate a real, on-device transcript."}</div>`;
+      return;
+    }
+    if (filtered.length === 0){
+      el.transcriptList.innerHTML = `<div class="empty-state-inline">No lines match “${escapeHtml(state.transcriptSearchTerm)}”.</div>`;
+      return;
+    }
+
+    filtered.forEach(block => {
+      const row = document.createElement("div");
+      row.className = "transcript-line";
+      row.dataset.id = block.id;
+      row.innerHTML = `
+        <div class="tline-time mono">${formatTime(block.start)} – ${formatTime(block.end)}</div>
+        <div class="tline-text" contenteditable="true" spellcheck="false">${escapeHtml(block.text)}</div>
+        <div class="action-strip">
+          <button class="action-chip" data-action="rename" type="button">Rename</button>
+          <button class="action-chip" data-action="merge" type="button">Merge ▸</button>
+          <button class="action-chip" data-action="split" type="button">Split</button>
+          <button class="action-chip" data-action="delete" type="button">Delete</button>
+        </div>`;
+      row.querySelector(".tline-time").addEventListener("click", () => { el.video.currentTime = block.start; });
+      const textEl = row.querySelector(".tline-text");
+      textEl.addEventListener("blur", () => {
+        const val = textEl.textContent.trim();
+        if (val && val !== block.text){ block.text = val; renderDashboard(); }
+        else if (!val){ textEl.textContent = block.text; }
+      });
+      row.querySelector('[data-action="rename"]').addEventListener("click", () => renameTranscriptBlock(block.id));
+      row.querySelector('[data-action="merge"]').addEventListener("click", () => mergeTranscriptBlockWithNext(block.id));
+      row.querySelector('[data-action="split"]').addEventListener("click", () => splitTranscriptBlock(block.id));
+      row.querySelector('[data-action="delete"]').addEventListener("click", () => deleteTranscriptBlock(block.id));
+      el.transcriptList.appendChild(row);
+    });
+  }
+  el.transcriptSearchInput.addEventListener("input", (e) => { state.transcriptSearchTerm = e.target.value; renderTranscriptList(); });
+
+  function renameTranscriptBlock(id){
+    const block = state.transcriptBlocks.find(b => b.id === id);
+    if (!block) return;
+    const next = prompt("Edit transcript line", block.text);
+    if (next === null) return;
+    const trimmed = next.trim();
+    if (!trimmed){ showToast("Text cannot be empty."); return; }
+    block.text = trimmed; renderTranscriptList(); renderDashboard();
+    showToast("Transcript line updated.");
+  }
+  function deleteTranscriptBlock(id){
+    if (!confirm("Delete this transcript line?")) return;
+    state.transcriptBlocks = state.transcriptBlocks.filter(b => b.id !== id);
+    renderTranscriptList(); renderDashboard();
+    showToast("Transcript line deleted.");
+  }
+  function mergeTranscriptBlockWithNext(id){
+    const sorted = [...state.transcriptBlocks].sort((a, b) => a.start - b.start);
+    const idx = sorted.findIndex(b => b.id === id);
+    if (idx === -1 || idx === sorted.length - 1){ showToast("No later line to merge with."); return; }
+    const block = sorted[idx], next = sorted[idx + 1];
+    const merged = { id: uid(), start: block.start, end: next.end, text: (block.text + " " + next.text).trim() };
+    state.transcriptBlocks = state.transcriptBlocks.filter(b => b.id !== block.id && b.id !== next.id);
+    state.transcriptBlocks.push(merged);
+    renderTranscriptList(); renderDashboard();
+    showToast("Transcript lines merged.");
+  }
+  function splitTranscriptBlock(id){
+    const block = state.transcriptBlocks.find(b => b.id === id);
+    if (!block) return;
+    const t = el.video.currentTime;
+    if (t <= block.start + 0.15 || t >= block.end - 0.15){ showToast("Position the playhead inside this line to split it."); return; }
+    const ratio = clamp((t - block.start) / (block.end - block.start), 0.05, 0.95);
+    const words = block.text.split(/\s+/).filter(Boolean);
+    const splitAt = Math.max(1, Math.round(words.length * ratio));
+    const firstText = words.slice(0, splitAt).join(" ") || block.text;
+    const secondText = words.slice(splitAt).join(" ") || "…";
+    const first = { id: uid(), start: block.start, end: t, text: firstText };
+    const second = { id: uid(), start: t, end: block.end, text: secondText };
+    state.transcriptBlocks = state.transcriptBlocks.filter(b => b.id !== id);
+    state.transcriptBlocks.push(first, second);
+    renderTranscriptList(); renderDashboard();
+    showToast("Transcript line split at playhead (text divided by word count — review the split).");
+  }
+
+  let lastActiveTranscriptEl = null;
+  function updateActiveTranscriptLine(){
+    if (!state.transcriptBlocks.length) return;
+    const t = el.video.currentTime || 0;
+    const active = state.transcriptBlocks.find(b => t >= b.start && t < b.end);
+    const activeId = active ? active.id : null;
+    if (activeId === state.lastActiveTranscriptId) return;
+    state.lastActiveTranscriptId = activeId;
+    if (lastActiveTranscriptEl) lastActiveTranscriptEl.classList.remove("active");
+    if (!activeId) { lastActiveTranscriptEl = null; return; }
+    const rowEl = el.transcriptList.querySelector(`[data-id="${activeId}"]`);
+    if (rowEl){
+      rowEl.classList.add("active");
+      lastActiveTranscriptEl = rowEl;
+      if (settings.autoScroll) rowEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  el.copyTranscriptBtn.addEventListener("click", async () => {
+    if (!state.transcriptBlocks.length){ showToast("Nothing to copy yet."); return; }
+    const text = [...state.transcriptBlocks].sort((a, b) => a.start - b.start).map(b => b.text).join(" ");
+    try { await navigator.clipboard.writeText(text); showToast("Transcript copied."); }
+    catch (e) { showToast("Couldn't copy — try selecting the text manually."); }
+  });
+
+  function srtTimestamp(t){
+    const ms = Math.round((t % 1) * 1000);
+    const total = Math.floor(t);
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    return `${pad(h)}:${pad(m)}:${pad(s)},${String(ms).padStart(3, "0")}`;
+  }
+  function vttTimestamp(t){
+    const ms = Math.round((t % 1) * 1000);
+    const total = Math.floor(t);
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    return `${pad(h)}:${pad(m)}:${pad(s)}.${String(ms).padStart(3, "0")}`;
+  }
+  function getSortedTranscript(){ return [...state.transcriptBlocks].sort((a, b) => a.start - b.start); }
+  function transcriptToTXT(){ return getSortedTranscript().map(b => b.text).join("\n\n"); }
+  function transcriptToJSON(){ return JSON.stringify(getSortedTranscript().map(({ start, end, text }) => ({ start, end, text })), null, 2); }
+  function transcriptToSRT(){ return getSortedTranscript().map((b, i) => `${i + 1}\n${srtTimestamp(b.start)} --> ${srtTimestamp(b.end)}\n${b.text}\n`).join("\n"); }
+  function transcriptToVTT(){ return "WEBVTT\n\n" + getSortedTranscript().map(b => `${vttTimestamp(b.start)} --> ${vttTimestamp(b.end)}\n${b.text}\n`).join("\n"); }
+
+  document.querySelectorAll("#transcriptPanel .download-row [data-format]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!state.transcriptBlocks.length){ showToast("Nothing to export yet."); return; }
+      const format = btn.dataset.format;
+      const generators = {
+        txt: () => [transcriptToTXT(), "text/plain", ".txt"],
+        srt: () => [transcriptToSRT(), "application/x-subrip", ".srt"],
+        json: () => [transcriptToJSON(), "application/json", ".json"],
+        vtt: () => [transcriptToVTT(), "text/vtt", ".vtt"],
+      };
+      const [content, mime, ext] = generators[format]();
+      downloadBlob(content, mime, fileBaseName() + "-transcript" + ext);
+      showToast(`Transcript exported as ${format.toUpperCase()}.`);
+    });
+  });
+
+  /* =====================================================================
+     AUTOMATIC STORY SUGGESTIONS (from transcript: pauses + keyword drift)
+  ===================================================================== */
+  const STOPWORDS = new Set(["the","a","an","and","or","but","is","are","was","were","to","of","in","on","for","with","that","this","it","as","at","by","from","be","has","have","had","will","would","could","should","said","says","say","also","after","over","into","about","more","than","their","its","his","her","they","we","you","i","not","no","so","up","out","if","who","what","when","where","which","there","been","then","these","those","them","our","your"]);
+  function tokenize(text){ return (text.toLowerCase().match(/[a-z']+/g) || []).filter(w => w.length > 3 && !STOPWORDS.has(w)); }
+  function jaccard(a, b){
+    if (!a.size && !b.size) return 1;
+    let inter = 0; a.forEach(w => { if (b.has(w)) inter++; });
+    const union = new Set([...a, ...b]).size;
+    return union ? inter / union : 0;
+  }
+  function generateTitleFromKeywords(text){
+    const words = tokenize(text);
+    if (!words.length) return "Untitled Story";
+    const freq = {};
+    words.forEach(w => { freq[w] = (freq[w] || 0) + 1; });
+    const ranked = Object.keys(freq).sort((a, b) => freq[b] - freq[a]).slice(0, 4);
+    return ranked.map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
+  }
+  // Placeholder for future real speaker-diarization integration.
+  function detectSpeakerChange(){ return false; }
+
+  function detectStoryBoundaries(blocks, autoTitles){
+    if (!blocks.length) return [];
+    const sorted = [...blocks].sort((a, b) => a.start - b.start);
+    const PAUSE_THRESHOLD = 1.4, MIN_STORY_SECONDS = 8;
+    const groups = []; let current = [sorted[0]];
+    let recentWords = new Set(tokenize(sorted[0].text));
+    for (let i = 1; i < sorted.length; i++){
+      const prev = sorted[i - 1], block = sorted[i];
+      const gap = block.start - prev.end;
+      const words = new Set(tokenize(block.text));
+      const sim = jaccard(recentWords, words);
+      const storyDuration = prev.end - current[0].start;
+      const longPause = gap > PAUSE_THRESHOLD;
+      const topicShift = sim < 0.12 && words.size > 0 && recentWords.size > 0;
+      if ((longPause || topicShift || detectSpeakerChange()) && storyDuration > MIN_STORY_SECONDS){
+        groups.push(current); current = [block];
+      } else {
+        current.push(block);
+      }
+      recentWords = words;
+    }
+    groups.push(current);
+    return groups.map((g, i) => {
+      const text = g.map(b => b.text).join(" ");
+      return { id: uid(), storyNumber: i + 1, start: g[0].start, end: g[g.length - 1].end, title: autoTitles ? generateTitleFromKeywords(text) : `Story ${i + 1}`, blockIds: g.map(b => b.id) };
+    });
+  }
+
+  function renderStorySuggestions(){
+    if (!state.stories.length){ el.storySuggestionsPanel.classList.add("hidden"); return; }
+    el.storySuggestionsPanel.classList.remove("hidden");
+    el.storySuggestionsList.innerHTML = "";
+    state.stories.forEach(story => {
+      const card = document.createElement("div");
+      card.className = "story-card";
+      card.innerHTML = `
+        <div class="story-top"><span class="story-badge" style="color:var(--accent-2);background:var(--accent-2-soft);border-color:rgba(240,168,60,0.4);">Story ${story.storyNumber}</span><span class="story-range mono">${formatTime(story.start)}–${formatTime(story.end)}</span></div>
+        <input type="text" class="story-title-input" value="${escapeHtml(story.title)}" maxlength="120">
+        <div class="story-actions"><button class="btn btn-ghost btn-sm" data-action="add" type="button">${story.added ? "Added ✓" : "Add as segment"}</button></div>`;
+      const input = card.querySelector(".story-title-input");
+      input.addEventListener("change", () => { story.title = input.value.trim() || story.title; });
+      const addBtn = card.querySelector('[data-action="add"]');
+      addBtn.addEventListener("click", () => {
+        if (story.added) return;
+        state.segments.push({ id: uid(), title: story.title, start: story.start, end: story.end, notes: `Auto-suggested story · ${story.blockIds.length} transcript line(s)` });
+        story.added = true; addBtn.textContent = "Added ✓";
+        persistSegments(); renderTimelineSegments(); renderSegmentList(); renderDashboard();
+        showToast("Story added as segment.");
+      });
+      el.storySuggestionsList.appendChild(card);
+    });
+  }
+
+  /* =====================================================================
+     INIT
+  ===================================================================== */
+  function init(){
+    initTheme();
+    loadSettings();
+    setZoom(0);
+    updateExportFormatHighlight();
+    renderSegmentList();
+    renderTranscriptList();
+    renderDashboard();
+    renderScenesStatus();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
